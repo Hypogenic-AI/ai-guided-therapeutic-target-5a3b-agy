@@ -1,0 +1,313 @@
+idea:
+  title: AI-Guided Therapeutic Target Prioritization and Synergistic Combination Discovery
+    for Asthma and Atopic Dermatitis
+  domain: data_science
+  max_directions: 3
+  hypothesis: "Integrating human genetic evidence (trans-regulatory disease-proximal\
+    \ genes\nfrom DANDELION, GWAS, eQTL, and WES gene burden) with cell-type-specific\n\
+    functional genomics (GEO and single-cell atlases), molecular interaction\nnetworks,\
+    \ and AI-guided mechanistic literature reasoning will:\n(1) outperform single-modality\
+    \ genetic or expression baselines at\nprioritizing individual therapeutic targets\u2014\
+    and accurately predicting their\ndirection of modulation (inhibition vs. activation)\u2014\
+    for both asthma and\natopic dermatitis (AD) under strict leak-free evaluation;\
+    \ and\n(2) identify synergistic target pairs acting across complementary or\n\
+    convergent immune and epithelial pathways more accurately than additive\nsingle-target\
+    \ or simple network-proximity baselines, while transferring\nacross related allergic\
+    \ inflammatory diseases (asthma <-> AD) and\ngenerating experimentally actionable\
+    \ mechanistic hypotheses.\n"
+  background:
+    description: "Translating human genetic discoveries into effective therapeutic\n\
+      strategies remains a major bottleneck. GWAS and rare-variant studies\nimplicate\
+      \ thousands of loci across complex diseases, yet pinpointing\ncausal effector\
+      \ genes, determining the required direction of therapeutic\nmodulation, and\
+      \ discovering synergistic two-target interventions across\ninterconnected pathways\
+      \ remain difficult.\n\nFoundation and Disease Focus (Asthma & Atopic Dermatitis):\n\
+      This study establishes an AI-guided target-prioritization and mechanistic\n\
+      hypothesis-generation framework focused on two related allergic\ninflammatory\
+      \ diseases:\n- Aim 1 (Asthma): Prioritize individual therapeutic targets and\n\
+      \  synergistic target combinations for asthma, building directly on\n  DANDELION\
+      \ trans-regulatory disease-proximal gene (DPG) predictions and\n  complementary\
+      \ genomic/functional data.\n- Aim 2 (Atopic Dermatitis, AD): Extend and test\
+      \ the framework on AD\u2014a\n  distinct tissue context (epidermal barrier /\
+      \ keratinocytes + cutaneous\n  immune cells) sharing allergic inflammatory biology\
+      \ with asthma\u2014to\n  prioritize AD targets and synergistic combinations\
+      \ and evaluate\n  cross-disease transferability (asthma <-> AD).\n\nPrior Biological\
+      \ Anchor (DANDELION Cell 2026 & Local 30-DPG Table):\nIn Salamone et al. (Cell,\
+      \ 2026), DANDELION integrated trans-regulatory\nnetworks with gene-level WES\
+      \ burden evidence to uncover asthma DPGs\nmissed by conventional GWAS. Manual\
+      \ biological follow-up validated\nSLC27A3 and SCD, revealing unexpected mechanisms\
+      \ linking fatty acid\nmetabolism and protein palmitoylation to airway inflammation.\
+      \ However,\nlimited prior biological knowledge prevented systematic investigation\
+      \ of\nthe remaining DPGs.\n\nThe staged local file `asthma_DPG_trans_datasets_summary.xlsx`\
+      \ contains\n30 unique asthma DPGs pooled across four trans-regulatory datasets\n\
+      (HCT116: 15, Primary_CD4: 4, DGN: 16, eQTLGen: 13) together with UK\nBiobank\
+      \ WES burden statistics (M3.1; 18,803 tests, Bonferroni threshold\n2.66e-6).\
+      \ None of the 30 genes pass WES Bonferroni significance alone,\nhighlighting\
+      \ the value of trans-mediation evidence. Notable anchors in\nthis table include:\n\
+      - Replicated across all 4 datasets: ATP2A3, CISH, TAF6L (and across 3\n  datasets:\
+      \ FAM105A, PRKRA, SMPD4; across 2 datasets: ARHGAP27, MMP8,\n  SLC27A3).\n-\
+      \ Previously validated DPGs from Cell 2026: SLC27A3 (burden OR=0.87,\n  protective\
+      \ LoF) and SCD (burden OR=1.37).\n- Established clinical asthma/COPD bronchodilator\
+      \ target: CHRM3.\n\nOptional Use of Updated DANDELION Package (DANDELIONdev2):\n\
+      The updated DANDELION package is available at\n`https://github.com/hmutanqilong/DANDELIONdev2`\
+      \ (integrating Stage 1\nGBAT trans-association and Stage 2 DANDELION DACT/MDACT\
+      \ mediation,\nSNP/GENE modes, annotation, and `find_gene_chain()`).\nIMPORTANT\
+      \ ENVIRONMENT NOTE: R is NOT installed in this compute\nenvironment. Using DANDELION\
+      \ is optional\u2014the primary goal is discovering\npromising single targets,\
+      \ synergistic target pairs, and mechanistic\nhypotheses via multi-omic integration\
+      \ and AI reasoning. If the pipeline\nelects to run DANDELION mediation (e.g.,\
+      \ SNP-based DANDELION on public\ntrans-eQTL + GWAS/burden summary statistics\
+      \ for AD or expanded asthma\ndiscovery), implement a faithful Python port directly\
+      \ from the\n`DANDELIONdev2` source code (respecting its statistical contract\
+      \ that\nmediation requires complete tested trans p-value matrices/distributions,\n\
+      not pre-filtered significant-pair tables alone).\n\nRigor, Anti-Leakage, and\
+      \ AutoResearch Design Guidelines:\nThis idea will be studied with NeuriCo AutoResearch\
+      \ (5 iterative\nimprovement rounds). To make iterative scoring scientifically\
+      \ meaningful:\n- STRICT ANTI-LEAKAGE: Never use clinical-drug, ChEMBL, or Open\
+      \ Targets\n  `known_drug` / clinical-phase annotations as input features when\n\
+      \  evaluating target recovery. Hold out approved/clinical-trial asthma and\n\
+      \  AD targets strictly as evaluation benchmarks. Likewise, do not train\n  supervised\
+      \ weights on the positive-control DPGs (SLC27A3, SCD, CHRM3).\n- DUAL DELIVERABLE:\
+      \ Pair leak-free quantitative retrospective/cross-modal\n  benchmarks (which\
+      \ AutoResearch optimizes across iterations) with\n  prospective hypothesis-generation\
+      \ dossiers (mechanistic re-ranking of\n  all 30 asthma DPGs, top novel asthma\
+      \ and AD targets, and top\n  synergistic pairs with predicted direction of modulation,\
+      \ literature\n  citations, and testable cellular/animal assay recommendations\
+      \ for human\n  experimental checkpoints).\n- REAL DATA & VERIFIABLE LITERATURE\
+      \ ONLY: Pull all genomics, expression,\n  network, and literature evidence programmatically\
+      \ from real public\n  databases/APIs and the staged local Excel file. Never\
+      \ fabricate data,\n  mock API responses, or invent PMIDs/citations. Every cited\
+      \ mechanism\n  must resolve to a verifiable paper (PMID, DOI, or Europe PMC/PubMed\n\
+      \  record).\n- ABLATIONS & AI REASONING VALUE: Compare pure statistical/multi-omic\n\
+      \  models against the full AI-guided mechanistic reasoning pipeline so the\n\
+      \  marginal value of each modality (genetics/DANDELION, single-cell/GEO,\n \
+      \ pathway networks, literature/LLM mechanistic reasoning) is quantified.\n-\
+      \ STORAGE & GIT HYGIENE: Store downloaded raw datasets/caches in\n  git-ignored\
+      \ `datasets/` directories (never commit files >100 MB), keep\n  derived feature\
+      \ tables compact, and avoid leaving large temporary files\n  or excessive small-file\
+      \ caches on disk.\n"
+    papers:
+    - url: https://www.cell.com/cell/fulltext/S0092-8674(26)00866-4?_returnURL=https%3A%2F%2Flinkinghub.elsevier.com%2Fretrieve%2Fpii%2FS0092867426008664%3Fshowall%3Dtrue
+      description: 'Salamone et al. (Cell, 2026), ''Trans-regulatory gene mapping
+        prioritizes disease drivers in asthma'': introduces DANDELION to map disease-proximal
+        genes (DPGs) in asthma and experimentally validates SLC27A3 and SCD linking
+        lipid metabolism and protein palmitoylation to airway inflammation.'
+    datasets:
+    - name: Open Targets Platform
+      source: https://platform.opentargets.org/
+      description: GraphQL API and public downloads for asthma (MONDO_0004979 / EFO_0000270)
+        and atopic dermatitis (EFO_0000274) genetic associations, L2G, tractability,
+        pathway annotations, and (strictly held-out for evaluation) clinical/approved
+        drug targets.
+    - name: NCBI GEO Functional Genomics
+      source: https://www.ncbi.nlm.nih.gov/geo/
+      description: Public bulk and single-cell transcriptomic, perturbation, and case-control
+        studies for asthma (airway epithelium, BAL, blood/CD4+ T cells) and atopic
+        dermatitis (lesional vs. non-lesional skin, keratinocytes, dermal immune cells).
+    - name: CZ CELLxGENE Single-Cell Atlases
+      source: https://cellxgene.cziscience.com/datasets
+      description: Cell-type-specific expression atlases (e.g., Human Lung Cell Atlas
+        for asthma airway/immune lineages; human skin / AD single-cell atlases for
+        keratinocytes and cutaneous immune lineages).
+    - name: EBI eQTL Catalogue & eQTLGen
+      source: https://www.ebi.ac.uk/eqtl/
+      description: Tissue- and cell-type-specific cis/trans eQTL summary statistics
+        for immune cells, lung, and skin.
+    - name: NHGRI-EBI GWAS Catalog
+      source: https://www.ebi.ac.uk/gwas/
+      description: Curated GWAS associations and summary statistics for asthma, allergic
+        traits, and atopic dermatitis.
+    - name: dbGaP & Published Genomics/Literature Repositories
+      source: https://www.ncbi.nlm.nih.gov/gap/
+      description: Publicly available study metadata, published summary statistics,
+        PubMed / Europe PMC literature, and open interaction/perturbation resources
+        (STRING, Reactome, KEGG, Perturb-seq/CRISPR screens, DrugComb/LINCS where
+        publicly accessible).
+    code_references:
+    - repo: https://github.com/hmutanqilong/DANDELIONdev2
+      branch: main
+      description: Updated DANDELIONdev2 R package integrating Stage 1 GBAT and Stage
+        2 DANDELION mediation (DACT/MDACT, SNP/GENE modes, annotation, find_gene_chain).
+        R is not installed locally; use optionally by porting required Stage 2 logic
+        to Python directly from this codebase.
+  local_resources:
+    datasets:
+    - path: /net/spaces/scratch/chenhao/asthma_DPG_trans_datasets_summary.xlsx
+      name: asthma_DPG_trans_datasets_summary.xlsx
+      usage: 'Primary local table of 30 asthma Disease-Proximal Genes (DPGs) pooled
+        across 4 trans-regulatory datasets (HCT116, Primary_CD4, DGN, eQTLGen) with
+        UK Biobank WES M3.1 burden p-values and odds ratios (sheets: DPGs, Dataset_summary,
+        Notes). Must be ingested for Aim 1 target prioritization, mechanistic dossier
+        generation, and DPG-anchored synergy analysis, holding out SLC27A3, SCD, and
+        CHRM3 as uncontaminated positive controls.'
+  methodology:
+    approach: Iterative multi-omic genomic integration and AI-guided mechanistic reasoning
+      for single-target prioritization and synergistic target-pair discovery in asthma
+      and atopic dermatitis, scored on leak-free retrospective and cross-disease benchmarks
+      while producing literature-grounded prospective hypothesis dossiers.
+    steps:
+    - Audit and ingest `asthma_DPG_trans_datasets_summary.xlsx` and assemble harmonized
+      gene-level and cell-type-specific feature tables for asthma and atopic dermatitis
+      from public sources (GWAS Catalog, eQTL Catalogue/eQTLGen, Open Targets genetic/functional
+      evidence excluding clinical-drug features, GEO case-control & perturbation expression
+      signatures, CELLxGENE lung and skin atlases, and STRING/Reactome/KEGG pathway
+      networks).
+    - Optionally port Stage 2 mediation from `hmutanqilong/DANDELIONdev2` (DACT/MDACT
+      with 5 Mb cis exclusion) to Python if complete public trans-eQTL + gene-level
+      disease burden/GWAS summary statistics are available for AD or asthma; otherwise
+      integrate the existing 30 asthma DPGs alongside complementary genetic prioritization
+      (GWAS L2G, eQTL colocalization, gene-level burden, network propagation).
+    - 'Build a sealed, leak-free evaluation benchmark covering: (a) single-target
+      recovery of held-out clinical-trial/approved drug targets for asthma and AD
+      (plus held-out positive-control ranking of SLC27A3, SCD, and CHRM3 in asthma),
+      (b) direction-of-modulation accuracy (inhibit vs. activate) on known targets
+      with curated mechanism of action, (c) synergistic target-pair recovery against
+      degree- and tractability-matched negative pairs (using curated combination therapies,
+      clinically co-targeted pathway pairs, and/or perturbation-validated synergistic/epistatic
+      pairs in inflammatory/epithelial biology), and (d) cross-disease transfer (asthma
+      -> AD and AD -> asthma).'
+    - Implement and evaluate strong non-AI single-modality and multi-omic baselines
+      for both single-target prioritization and target-pair synergy prediction.
+    - Develop and iteratively improve (across 5 AutoResearch iterations) the AI-guided
+      single-target prioritization pipeline combining genetic causality, cell-type-specific
+      dysregulation (immune + epithelial contexts), network centrality/propagation,
+      chemical/biological tractability, and literature-grounded mechanistic reasoning
+      (predicting causal pathway role and direction of modulation).
+    - Develop and iteratively improve the synergistic target-pair discovery module
+      to identify pairs whose combined modulation produces synergistic benefit across
+      complementary or convergent pathways (e.g., Th2/innate immune signaling + airway/epidermal
+      barrier or lipid/palmitoylation metabolism), including pairs anchored on the
+      30 asthma DPGs and top AD candidates, specifying per-gene modulation direction,
+      mechanistic synergy rationale, and perturbation/network evidence.
+    - Run systematic modality ablations (genetics/DANDELION only, expression/single-cell
+      only, network only, multi-omic statistical fusion without AI reasoning, and
+      full AI-guided mechanistic framework) and cross-disease transfer tests (asthma
+      <-> AD).
+    - 'Produce prospective, experimentally actionable hypothesis dossiers for human-expert
+      review: full mechanistic re-prioritization of all 30 asthma DPGs, top 15-20
+      novel single targets for asthma and for AD, and top 10-15 synergistic target
+      pairs for asthma and for AD, each with modulation direction, verifiable literature
+      citations (PMIDs/DOIs), target cell types, druggability/tool-compound notes,
+      and recommended cellular/animal validation assays.'
+    baselines:
+    - GWAS / Open Targets genetic-association-only ranking (excluding clinical drug
+      evidence)
+    - UKB WES burden p-value ranking (for asthma DPGs and genome-wide genes where
+      available)
+    - Disease differential expression ranking from GEO / single-cell atlases
+    - Network propagation (Random Walk with Restart / Personalized PageRank on STRING
+      from GWAS/DPG seeds)
+    - Non-LLM multi-omic statistical fusion baseline (regularized logistic regression
+      / gradient boosting with cross-validation)
+    - 'Pair synergy baseline 1: additive sum of individual target scores'
+    - 'Pair synergy baseline 2: PPI network separation (s_AB) / shortest-path proximity'
+    - 'Pair synergy baseline 3: shared-pathway / co-expression baseline'
+    metrics:
+    - 'asthma_target_auprc: Leak-free AUPRC (plus AUROC and Recall@50/Enrichment@50)
+      for recovering held-out clinical/approved asthma drug targets from Open Targets/ChEMBL
+      without using clinical-drug or ChEMBL input features'
+    - 'ad_target_auprc: Leak-free AUPRC (plus AUROC and Recall@50/Enrichment@50) for
+      recovering held-out clinical/approved atopic dermatitis drug targets from Open
+      Targets/ChEMBL without using clinical-drug or ChEMBL input features'
+    - 'cross_disease_transfer_auprc: Mean zero-shot cross-disease AUPRC (asthma-trained
+      model scored on AD targets and AD-trained model scored on asthma targets)'
+    - 'modulation_direction_accuracy: Accuracy of predicted therapeutic modulation
+      direction (inhibit vs. activate) on held-out known asthma and AD targets with
+      curated mechanism of action'
+    - 'synergy_pair_auprc: Leak-free AUPRC (plus AUROC and Enrichment@25) for recovering
+      curated synergistic / clinically co-targeted inflammatory/allergic target pairs
+      against degree- and druggability-matched negative pairs'
+    - 'dpg_positive_control_mean_percentile: Mean percentile rank (0 to 1, higher
+      is better) of held-out asthma positive-control genes (SLC27A3, SCD, CHRM3) in
+      the full genome-wide prioritization'
+    - 'Prospective dossier verifiability: fraction of nominated targets/pairs with
+      verified real literature citations (PMID/DOI), cell-type evidence, modulation
+      direction, and actionable validation assay'
+  constraints:
+    compute: any
+    time_limit: 7200
+    memory: 32GB
+    dependencies:
+    - python>=3.10
+    - numpy
+    - scipy
+    - pandas
+    - openpyxl
+    - scikit-learn
+    - networkx
+    - statsmodels
+    - requests
+    - matplotlib
+    - seaborn
+  expected_outputs:
+  - type: metrics
+    format: json
+    fields:
+    - asthma_target_auprc
+    - ad_target_auprc
+    - cross_disease_transfer_auprc
+    - modulation_direction_accuracy
+    - synergy_pair_auprc
+    - dpg_positive_control_mean_percentile
+    description: Leak-free benchmark metrics for single-target prioritization, direction-of-modulation
+      prediction, synergistic pair discovery, cross-disease transfer, and modality
+      ablations.
+  - type: dataset
+    format: csv
+    description: Prioritized tables for (1) all 30 asthma DPGs from asthma_DPG_trans_datasets_summary.xlsx
+      with multi-omic annotations and mechanistic ranks, (2) top genome-wide candidate
+      single targets for asthma and AD, and (3) top predicted synergistic target pairs
+      for asthma and AD with per-gene modulation directions, synergy scores, and evidence
+      provenance.
+  - type: report
+    format: markdown
+    description: Mechanistic hypothesis dossiers for asthma (Aim 1) and atopic dermatitis
+      (Aim 2) detailing top individual targets and synergistic combinations, literature-backed
+      pathway mechanisms (with verified PMIDs/DOIs), cell-type specificity, tractability/tool
+      compounds, recommended experimental validation assays, and limitations.
+  - type: visualization
+    format: png
+    description: Benchmark PR/ROC and ablation plots, multi-omic evidence heatmaps
+      for the 30 asthma DPGs and top AD candidates, immune-epithelial pathway synergy
+      network diagrams, and asthma vs. AD cross-disease transfer visualizations.
+  - type: code
+    format: python
+    description: Reproducible Python pipeline for public data ingestion, optional
+      Python DANDELIONdev2 mediation port, multi-omic target and synergy scoring,
+      AI-guided mechanistic synthesis, and leak-free evaluation.
+  evaluation_criteria:
+  - 'Zero target-label leakage: no clinical-trial, approved-drug, or ChEMBL known-drug
+    fields are used as input features during retrospective target or pair scoring.'
+  - All genomic, transcriptomic, network, and literature evidence is programmatically
+    fetched from real public sources or loaded from the staged asthma_DPG_trans_datasets_summary.xlsx
+    file (no fabricated data or mock scores).
+  - All 30 asthma DPGs from asthma_DPG_trans_datasets_summary.xlsx are analyzed, annotated,
+    and mechanistically ranked alongside complementary genome-wide candidates for
+    both asthma and atopic dermatitis.
+  - Every proposed single target and synergistic target pair specifies explicit direction
+    of modulation (inhibit vs. activate), cellular context, mechanistic rationale
+    grounded in verifiable literature citations, and testable validation predictions.
+  - Systematic ablations compare the full AI-guided framework against genetic-only,
+    expression-only, network-only, and non-AI multi-omic fusion baselines with bootstrap
+    confidence intervals or paired statistical tests.
+  - Cross-disease transferability between asthma and atopic dermatitis is explicitly
+    evaluated and analyzed.
+  metadata:
+    author: Chenhao Tan
+    tags:
+    - drug-target-discovery
+    - synergy-prediction
+    - hypothesis-generation
+    - asthma
+    - atopic-dermatitis
+    - dandelion
+    - functional-genomics
+    - computational-biology
+    priority: high
+    estimated_duration: 6 hours
+    idea_id: ai_guided_therapeutic_target_p_20261204_201856_1a73d9f1
+    created_at: '2026-12-04T20:18:56.549635'
+    status: submitted
+    github_repo_name: ai-guided-therapeutic-target-5a3b-agy
+    github_repo_url: https://github.com/Hypogenic-AI/ai-guided-therapeutic-target-5a3b-agy
+    github_repo_private: false
