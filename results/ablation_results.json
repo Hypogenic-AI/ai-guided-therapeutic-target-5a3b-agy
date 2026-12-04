@@ -1,0 +1,654 @@
+{
+  "ablations": {
+    "baseline_ref": {
+      "asthma_target_auprc": 0.20914397861859793,
+      "asthma_target_auroc": 0.8455140110545272,
+      "asthma_recall_at_50": 0.06882591093117409,
+      "asthma_enrichment_at_50": 10.365182186234819,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.7195219123505976,
+        "SCD": 0.9602921646746347,
+        "CHRM3": 0.9549800796812749
+      },
+      "dpg_positive_control_mean_percentile": 0.8782647189021691,
+      "asthma_chr_group_auprc": 0.19982357708379328,
+      "asthma_temporal_2018_auprc": 0.012447621414250145,
+      "atopic_dermatitis_target_auprc": 0.2128996199133675,
+      "atopic_dermatitis_target_auroc": 0.8949188918303538,
+      "atopic_dermatitis_recall_at_50": 0.1349206349206349,
+      "atopic_dermatitis_enrichment_at_50": 12.134761904761906,
+      "atopic_dermatitis_chr_group_auprc": 0.18779054365540604,
+      "atopic_dermatitis_temporal_2018_auprc": 0.07140097955540874,
+      "single_target_auprc": 0.21102179926598272,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.10870153047628772,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8675085792724776,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.11366142620226653,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7449287092508148,
+      "cross_disease_transfer_auprc": 0.11118147833927713,
+      "asthma_dir_balanced_accuracy": 0.7561211340206185,
+      "asthma_dir_accuracy": 0.7975206611570248,
+      "asthma_dir_macro_f1": 0.7205608577824909,
+      "asthma_dir_auroc": 0.859911941580756,
+      "dpg_control_directions": {
+        "SLC27A3": 0.7512774487881159,
+        "SCD": 0.938034144563343,
+        "CHRM3": 0.26797912830698356
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.6808943089430894,
+      "atopic_dermatitis_dir_accuracy": 0.6864406779661016,
+      "atopic_dermatitis_dir_macro_f1": 0.6598363848850799,
+      "atopic_dermatitis_dir_auroc": 0.7864159891598916,
+      "modulation_direction_balanced_accuracy": 0.718507721481854,
+      "asthma_synergy_pair_auprc": 0.8726558488266343,
+      "asthma_synergy_pair_auroc": 0.9258443016018774,
+      "asthma_synergy_enrichment_at_25": 5.76,
+      "asthma_synergy_target_disjoint_auprc": 0.8488734040427275,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9411755652659839,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9787722908093279,
+      "atopic_dermatitis_synergy_enrichment_at_25": 5.76,
+      "atopic_dermatitis_synergy_target_disjoint_auprc": 0.9117638686321868,
+      "synergy_pair_auprc": 0.9069157070463091
+    },
+    "gwas_only": {
+      "asthma_target_auprc": 0.04798660309121447,
+      "asthma_target_auroc": 0.6147078132704356,
+      "asthma_recall_at_50": 0.02834008097165992,
+      "asthma_enrichment_at_50": 4.268016194331984,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.03173970783532536,
+        "SCD": 0.9860557768924303,
+        "CHRM3": 0.9860557768924303
+      },
+      "dpg_positive_control_mean_percentile": 0.667950420540062,
+      "atopic_dermatitis_target_auprc": 0.04392527587977911,
+      "atopic_dermatitis_target_auroc": 0.6453946102195931,
+      "atopic_dermatitis_recall_at_50": 0.047619047619047616,
+      "atopic_dermatitis_enrichment_at_50": 4.282857142857143,
+      "single_target_auprc": 0.04595593948549679,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.021055226917723418,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.6564653397391901,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.03118216165082623,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.6166904744124947,
+      "cross_disease_transfer_auprc": 0.026118694284274824,
+      "asthma_dir_balanced_accuracy": 0.8366623711340206,
+      "asthma_dir_accuracy": 0.8512396694214877,
+      "asthma_dir_macro_f1": 0.7934566145092461,
+      "asthma_dir_auroc": 0.918921821305842,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8963783009815003,
+        "SCD": 0.6256201518933726,
+        "CHRM3": 0.39544644480714464
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9437669376693767,
+      "modulation_direction_balanced_accuracy": 0.862267499930154,
+      "asthma_synergy_pair_auprc": 0.9475653692353891,
+      "asthma_synergy_pair_auroc": 0.9825323946536068,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9924067310371654,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9980109739368999,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "synergy_pair_auprc": 0.9699860501362773
+    },
+    "expression_only": {
+      "asthma_target_auprc": 0.11995346359468215,
+      "asthma_target_auroc": 0.7666842144175806,
+      "asthma_recall_at_50": 0.05668016194331984,
+      "asthma_enrichment_at_50": 8.536032388663967,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.30252324037184597,
+        "SCD": 0.3402390438247012,
+        "CHRM3": 0.9800796812749004
+      },
+      "dpg_positive_control_mean_percentile": 0.5409473218238159,
+      "atopic_dermatitis_target_auprc": 0.11426295457265041,
+      "atopic_dermatitis_target_auroc": 0.7941864307684485,
+      "atopic_dermatitis_recall_at_50": 0.06349206349206349,
+      "atopic_dermatitis_enrichment_at_50": 5.71047619047619,
+      "single_target_auprc": 0.11710820908366629,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.021693025848779114,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.7239258750857928,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.035972168889394744,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.5517262422383937,
+      "cross_disease_transfer_auprc": 0.02883259736908693,
+      "asthma_dir_balanced_accuracy": 0.8366623711340206,
+      "asthma_dir_accuracy": 0.8512396694214877,
+      "asthma_dir_macro_f1": 0.7934566145092461,
+      "asthma_dir_auroc": 0.918921821305842,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8963783009815003,
+        "SCD": 0.6256201518933726,
+        "CHRM3": 0.39544644480714464
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9437669376693767,
+      "modulation_direction_balanced_accuracy": 0.862267499930154,
+      "asthma_synergy_pair_auprc": 0.9475653692353891,
+      "asthma_synergy_pair_auroc": 0.9825323946536068,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9924067310371654,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9980109739368999,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "synergy_pair_auprc": 0.9699860501362773
+    },
+    "network_only": {
+      "asthma_target_auprc": 0.5047983041199009,
+      "asthma_target_auroc": 0.9062838922208615,
+      "asthma_recall_at_50": 0.1862348178137652,
+      "asthma_enrichment_at_50": 28.046963562753035,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.2568393094289509,
+        "SCD": 0.650464807436919,
+        "CHRM3": 0.9598937583001328
+      },
+      "dpg_positive_control_mean_percentile": 0.6223992917220009,
+      "atopic_dermatitis_target_auprc": 0.28615898880160145,
+      "atopic_dermatitis_target_auroc": 0.9019457245263697,
+      "atopic_dermatitis_recall_at_50": 0.16666666666666666,
+      "atopic_dermatitis_enrichment_at_50": 14.989999999999998,
+      "single_target_auprc": 0.39547864646075115,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.04873323985547762,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8343582704186685,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.09479797830517563,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.8300777344982667,
+      "cross_disease_transfer_auprc": 0.07176560908032661,
+      "asthma_dir_balanced_accuracy": 0.8366623711340206,
+      "asthma_dir_accuracy": 0.8512396694214877,
+      "asthma_dir_macro_f1": 0.7934566145092461,
+      "asthma_dir_auroc": 0.918921821305842,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8963783009815003,
+        "SCD": 0.6256201518933726,
+        "CHRM3": 0.39544644480714464
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9437669376693767,
+      "modulation_direction_balanced_accuracy": 0.862267499930154,
+      "asthma_synergy_pair_auprc": 0.9475653692353891,
+      "asthma_synergy_pair_auroc": 0.9825323946536068,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9924067310371654,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9980109739368999,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "synergy_pair_auprc": 0.9699860501362773
+    },
+    "multiomic_nolit": {
+      "asthma_target_auprc": 0.5548268672938225,
+      "asthma_target_auroc": 0.9521969246779005,
+      "asthma_recall_at_50": 0.19433198380566802,
+      "asthma_enrichment_at_50": 29.266396761133603,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.1045152722443559,
+        "SCD": 0.8329349269588313,
+        "CHRM3": 0.9779548472775564
+      },
+      "dpg_positive_control_mean_percentile": 0.6384683488269145,
+      "asthma_chr_group_auprc": 0.5298002349629237,
+      "asthma_temporal_2018_auprc": 0.012998477231714808,
+      "atopic_dermatitis_target_auprc": 0.42131637852106457,
+      "atopic_dermatitis_target_auroc": 0.9433023571664615,
+      "atopic_dermatitis_recall_at_50": 0.24603174603174602,
+      "atopic_dermatitis_enrichment_at_50": 22.128095238095238,
+      "atopic_dermatitis_chr_group_auprc": 0.3590626374871091,
+      "atopic_dermatitis_temporal_2018_auprc": 0.15852912693609236,
+      "single_target_auprc": 0.48807162290744355,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.10671080185097061,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.892386181651796,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.11148645002192195,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7366542127665725,
+      "cross_disease_transfer_auprc": 0.10909862593644629,
+      "asthma_dir_balanced_accuracy": 0.8366623711340206,
+      "asthma_dir_accuracy": 0.8512396694214877,
+      "asthma_dir_macro_f1": 0.7934566145092461,
+      "asthma_dir_auroc": 0.918921821305842,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8963783009815003,
+        "SCD": 0.6256201518933726,
+        "CHRM3": 0.39544644480714464
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9437669376693767,
+      "modulation_direction_balanced_accuracy": 0.862267499930154,
+      "asthma_synergy_pair_auprc": 0.9475653692353891,
+      "asthma_synergy_pair_auroc": 0.9825323946536068,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "asthma_synergy_target_disjoint_auprc": 0.8859587248373152,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9924067310371654,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9980109739368999,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_target_disjoint_auprc": 0.9806851299717448,
+      "synergy_pair_auprc": 0.9699860501362773
+    },
+    "multiomic_nolit_llm": {
+      "asthma_target_auprc": 0.5604940485389825,
+      "asthma_target_auroc": 0.9524732044731756,
+      "asthma_recall_at_50": 0.19433198380566802,
+      "asthma_enrichment_at_50": 29.266396761133603,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.1759628154050465,
+        "SCD": 0.8434262948207172,
+        "CHRM3": 0.9756972111553784
+      },
+      "dpg_positive_control_mean_percentile": 0.6650287737937141,
+      "asthma_chr_group_auprc": 0.528318785660758,
+      "asthma_temporal_2018_auprc": 0.014515354316282605,
+      "atopic_dermatitis_target_auprc": 0.4200608737135468,
+      "atopic_dermatitis_target_auroc": 0.9426087524920743,
+      "atopic_dermatitis_recall_at_50": 0.23015873015873015,
+      "atopic_dermatitis_enrichment_at_50": 20.700476190476188,
+      "atopic_dermatitis_chr_group_auprc": 0.35197767711153016,
+      "atopic_dermatitis_temporal_2018_auprc": 0.15579898985672605,
+      "single_target_auprc": 0.4902774611262647,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.11235481323619564,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8901670098375657,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.11222303497255948,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7367320998271228,
+      "cross_disease_transfer_auprc": 0.11228892410437756,
+      "asthma_dir_balanced_accuracy": 0.8418170103092784,
+      "asthma_dir_accuracy": 0.859504132231405,
+      "asthma_dir_macro_f1": 0.8025153609831028,
+      "asthma_dir_auroc": 0.9180627147766323,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8828998016205806,
+        "SCD": 0.6682664785459375,
+        "CHRM3": 0.6401933383531894
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9434281842818427,
+      "modulation_direction_balanced_accuracy": 0.8648448195177828,
+      "asthma_synergy_pair_auprc": 0.9477597642225739,
+      "asthma_synergy_pair_auroc": 0.9836751351902867,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "asthma_synergy_target_disjoint_auprc": 0.8863611068836919,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9924067310371654,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9980109739368999,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_target_disjoint_auprc": 0.9812039288802378,
+      "synergy_pair_auprc": 0.9700832476298696
+    },
+    "multiomic_lit_nollm": {
+      "asthma_target_auprc": 0.5936139539468099,
+      "asthma_target_auroc": 0.959067230492395,
+      "asthma_recall_at_50": 0.19838056680161945,
+      "asthma_enrichment_at_50": 29.876113360323885,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.15351925630810093,
+        "SCD": 0.8701195219123506,
+        "CHRM3": 0.9756972111553784
+      },
+      "dpg_positive_control_mean_percentile": 0.6664453297919434,
+      "atopic_dermatitis_target_auprc": 0.5026044488275303,
+      "atopic_dermatitis_target_auroc": 0.9514240684453451,
+      "atopic_dermatitis_recall_at_50": 0.23809523809523808,
+      "atopic_dermatitis_enrichment_at_50": 21.414285714285715,
+      "single_target_auprc": 0.5481092013871701,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.18779485622178008,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8886341798215511,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.12429093374470593,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7421159425177434,
+      "cross_disease_transfer_auprc": 0.156042894983243,
+      "asthma_dir_balanced_accuracy": 0.8366623711340206,
+      "asthma_dir_accuracy": 0.8512396694214877,
+      "asthma_dir_macro_f1": 0.7934566145092461,
+      "asthma_dir_auroc": 0.918921821305842,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8963783009815003,
+        "SCD": 0.6256201518933726,
+        "CHRM3": 0.39544644480714464
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9437669376693767,
+      "modulation_direction_balanced_accuracy": 0.862267499930154,
+      "asthma_synergy_pair_auprc": 0.9549912136478932,
+      "asthma_synergy_pair_auroc": 0.98818487909397,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9945431818405509,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9986282578875171,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "synergy_pair_auprc": 0.974767197744222
+    },
+    "full_ai_guided": {
+      "asthma_target_auprc": 0.5903699670390211,
+      "asthma_target_auroc": 0.9585458010196226,
+      "asthma_recall_at_50": 0.19838056680161945,
+      "asthma_enrichment_at_50": 29.876113360323885,
+      "dpg_positive_controls": {
+        "SLC27A3": 0.20863213811420983,
+        "SCD": 0.8598937583001328,
+        "CHRM3": 0.9815405046480744
+      },
+      "dpg_positive_control_mean_percentile": 0.6833554670208057,
+      "asthma_chr_group_auprc": 0.5478067616343891,
+      "asthma_temporal_2018_auprc": 0.01977074778796424,
+      "atopic_dermatitis_target_auprc": 0.507973063038025,
+      "atopic_dermatitis_target_auroc": 0.9509501657751487,
+      "atopic_dermatitis_recall_at_50": 0.2698412698412698,
+      "atopic_dermatitis_enrichment_at_50": 24.26952380952381,
+      "atopic_dermatitis_chr_group_auprc": 0.46615077202570426,
+      "atopic_dermatitis_temporal_2018_auprc": 0.20255274323243916,
+      "single_target_auprc": 0.549171515038523,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.2172958510779271,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8893113703957904,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.127815097565181,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7482079953878014,
+      "cross_disease_transfer_auprc": 0.17255547432155405,
+      "asthma_dir_balanced_accuracy": 0.8418170103092784,
+      "asthma_dir_accuracy": 0.859504132231405,
+      "asthma_dir_macro_f1": 0.8025153609831028,
+      "asthma_dir_auroc": 0.9180627147766323,
+      "dpg_control_directions": {
+        "SLC27A3": 0.8828998016205806,
+        "SCD": 0.6682664785459375,
+        "CHRM3": 0.6401933383531894
+      },
+      "atopic_dermatitis_dir_balanced_accuracy": 0.8878726287262872,
+      "atopic_dermatitis_dir_accuracy": 0.8983050847457628,
+      "atopic_dermatitis_dir_macro_f1": 0.8818818818818819,
+      "atopic_dermatitis_dir_auroc": 0.9434281842818427,
+      "modulation_direction_balanced_accuracy": 0.8648448195177828,
+      "asthma_synergy_pair_auprc": 0.9557770000236832,
+      "asthma_synergy_pair_auroc": 0.988613406795225,
+      "asthma_synergy_enrichment_at_25": 6.0,
+      "asthma_synergy_target_disjoint_auprc": 0.8868389676710773,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9947443890840116,
+      "atopic_dermatitis_synergy_pair_auroc": 0.9986968449931413,
+      "atopic_dermatitis_synergy_enrichment_at_25": 6.0,
+      "atopic_dermatitis_synergy_target_disjoint_auprc": 0.9821503154768914,
+      "synergy_pair_auprc": 0.9752606945538473
+    },
+    "pair_additive": {
+      "asthma_synergy_pair_auprc": 0.2098700703208788,
+      "atopic_dermatitis_synergy_pair_auprc": 0.3486428032035954,
+      "synergy_pair_auprc": 0.2792564367622371
+    },
+    "pair_cheng_sab": {
+      "asthma_synergy_pair_auprc": 0.18920237019305278,
+      "atopic_dermatitis_synergy_pair_auprc": 0.19424711543997497,
+      "synergy_pair_auprc": 0.19172474281651386
+    },
+    "pair_pathway": {
+      "asthma_synergy_pair_auprc": 0.7437698727378614,
+      "atopic_dermatitis_synergy_pair_auprc": 0.9218039663672646,
+      "synergy_pair_auprc": 0.832786919552563
+    },
+    "majority_inhibit": {
+      "asthma_dir_balanced_accuracy": 0.5,
+      "atopic_dermatitis_dir_balanced_accuracy": 0.5,
+      "modulation_direction_balanced_accuracy": 0.5
+    },
+    "geo_sign_only": {
+      "asthma_dir_balanced_accuracy": 0.5026847079037801,
+      "atopic_dermatitis_dir_balanced_accuracy": 0.5470867208672087,
+      "modulation_direction_balanced_accuracy": 0.5248857143854944
+    }
+  },
+  "bootstrap": {
+    "cis": {
+      "target_asthma": {
+        "full_ai_guided": {
+          "point": 0.5903699670390211,
+          "ci_lo": 0.5383950170106291,
+          "ci_hi": 0.644179998804463
+        },
+        "multiomic_nolit": {
+          "point": 0.5548268672938225,
+          "ci_lo": 0.501103006393894,
+          "ci_hi": 0.6078170245376231
+        },
+        "baseline_ref": {
+          "point": 0.20914397861859793,
+          "ci_lo": 0.17362229140006202,
+          "ci_hi": 0.2577085949060115
+        }
+      },
+      "target_atopic_dermatitis": {
+        "full_ai_guided": {
+          "point": 0.507973063038025,
+          "ci_lo": 0.4304952038711536,
+          "ci_hi": 0.5919042919992522
+        },
+        "multiomic_nolit": {
+          "point": 0.42131637852106457,
+          "ci_lo": 0.3503080770699526,
+          "ci_hi": 0.5089423980375172
+        },
+        "baseline_ref": {
+          "point": 0.2128996199133675,
+          "ci_lo": 0.1714325319751889,
+          "ci_hi": 0.28196101088922126
+        }
+      },
+      "transfer_asthma_to_atopic_dermatitis": {
+        "full_ai_guided": {
+          "point": 0.2172958510779271,
+          "ci_lo": 0.11540116790219931,
+          "ci_hi": 0.3425573418442723
+        },
+        "multiomic_nolit": {
+          "point": 0.10671080185097061,
+          "ci_lo": 0.06598580301007452,
+          "ci_hi": 0.18503593386957828
+        },
+        "baseline_ref": {
+          "point": 0.10870153047628772,
+          "ci_lo": 0.06436383824626556,
+          "ci_hi": 0.20504257074553398
+        }
+      },
+      "transfer_atopic_dermatitis_to_asthma": {
+        "full_ai_guided": {
+          "point": 0.127815097565181,
+          "ci_lo": 0.09037848899603758,
+          "ci_hi": 0.1768053257931372
+        },
+        "multiomic_nolit": {
+          "point": 0.11148645002192195,
+          "ci_lo": 0.07938299150081408,
+          "ci_hi": 0.15555268170805236
+        },
+        "baseline_ref": {
+          "point": 0.11366142620226653,
+          "ci_lo": 0.08846638654532686,
+          "ci_hi": 0.1538950541087687
+        }
+      },
+      "dir_asthma": {
+        "full_ai_guided": {
+          "point": 0.8418170103092784,
+          "ci_lo": 0.7793143256013746,
+          "ci_hi": 0.8964776632302405
+        },
+        "multiomic_nolit": {
+          "point": 0.8366623711340206,
+          "ci_lo": 0.7741623711340206,
+          "ci_hi": 0.8913847723367696
+        },
+        "baseline_ref": {
+          "point": 0.7561211340206185,
+          "ci_lo": 0.6805653994845361,
+          "ci_hi": 0.8263530927835052
+        }
+      },
+      "dir_atopic_dermatitis": {
+        "full_ai_guided": {
+          "point": 0.8878726287262872,
+          "ci_lo": 0.8218157181571816,
+          "ci_hi": 0.9478319783197832
+        },
+        "multiomic_nolit": {
+          "point": 0.8878726287262872,
+          "ci_lo": 0.8217733739837398,
+          "ci_hi": 0.9461805555555555
+        },
+        "baseline_ref": {
+          "point": 0.6808943089430894,
+          "ci_lo": 0.5887533875338753,
+          "ci_hi": 0.7747289972899729
+        }
+      },
+      "pair_asthma": {
+        "full_ai_guided": {
+          "point": 0.9557770000236832,
+          "ci_lo": 0.9296305701984974,
+          "ci_hi": 0.978800877991407
+        },
+        "multiomic_nolit": {
+          "point": 0.9475653692353891,
+          "ci_lo": 0.9165927793808396,
+          "ci_hi": 0.9741488562371693
+        },
+        "baseline_ref": {
+          "point": 0.8726558488266343,
+          "ci_lo": 0.8105330397450868,
+          "ci_hi": 0.9284464787201138
+        }
+      },
+      "pair_atopic_dermatitis": {
+        "full_ai_guided": {
+          "point": 0.9947443890840116,
+          "ci_lo": 0.9844712709284625,
+          "ci_hi": 1.0
+        },
+        "multiomic_nolit": {
+          "point": 0.9924067310371654,
+          "ci_lo": 0.9789795248886397,
+          "ci_hi": 1.0
+        },
+        "baseline_ref": {
+          "point": 0.9411755652659839,
+          "ci_lo": 0.8661274439735439,
+          "ci_hi": 0.9972022354317912
+        }
+      }
+    },
+    "paired_tests_vs_baseline": {
+      "target_asthma": {
+        "delta": 0.3812259884204232,
+        "ci_lo": 0.3146114647004703,
+        "ci_hi": 0.44487460885396524,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "target_atopic_dermatitis": {
+        "delta": 0.29507344312465755,
+        "ci_lo": 0.21737697941260023,
+        "ci_hi": 0.35803936137887604,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "transfer_asthma_to_atopic_dermatitis": {
+        "delta": 0.10859432060163937,
+        "ci_lo": 0.030121691887678874,
+        "ci_hi": 0.18777600227863456,
+        "p_value": 0.01,
+        "fdr_q": 0.013333333333333334
+      },
+      "transfer_atopic_dermatitis_to_asthma": {
+        "delta": 0.014153671362914469,
+        "ci_lo": -0.024279636035756034,
+        "ci_hi": 0.05463912190240122,
+        "p_value": 0.504,
+        "fdr_q": 0.504
+      },
+      "dir_asthma": {
+        "delta": 0.08569587628865982,
+        "ci_lo": 0.020452104810996602,
+        "ci_hi": 0.15571574312714775,
+        "p_value": 0.006,
+        "fdr_q": 0.009600000000000001
+      },
+      "dir_atopic_dermatitis": {
+        "delta": 0.2069783197831978,
+        "ci_lo": 0.1141344850948509,
+        "ci_hi": 0.3069529132791327,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "pair_asthma": {
+        "delta": 0.08312115119704888,
+        "ci_lo": 0.03722403005839019,
+        "ci_hi": 0.13265656521737573,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "pair_atopic_dermatitis": {
+        "delta": 0.053568823818027744,
+        "ci_lo": 0.002007643838169923,
+        "ci_hi": 0.12837520936832503,
+        "p_value": 0.014,
+        "fdr_q": 0.016
+      }
+    },
+    "paired_tests_nolit_vs_baseline": {
+      "target_asthma": {
+        "delta": 0.34568288867522456,
+        "ci_lo": 0.28224977431637954,
+        "ci_hi": 0.40880631073920176,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "target_atopic_dermatitis": {
+        "delta": 0.20841675860769707,
+        "ci_lo": 0.13378864724091508,
+        "ci_hi": 0.2765553569327304,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "transfer_asthma_to_atopic_dermatitis": {
+        "delta": -0.0019907286253171147,
+        "ci_lo": -0.06581660631233589,
+        "ci_hi": 0.05240276516482926,
+        "p_value": 0.962,
+        "fdr_q": 0.962
+      },
+      "transfer_atopic_dermatitis_to_asthma": {
+        "delta": -0.0021749761803445816,
+        "ci_lo": -0.035620558751668835,
+        "ci_hi": 0.030489420012069383,
+        "p_value": 0.81,
+        "fdr_q": 0.9257142857142858
+      },
+      "dir_asthma": {
+        "delta": 0.08054123711340211,
+        "ci_lo": 0.015297465635738675,
+        "ci_hi": 0.14826030927835038,
+        "p_value": 0.012,
+        "fdr_q": 0.019200000000000002
+      },
+      "dir_atopic_dermatitis": {
+        "delta": 0.2069783197831978,
+        "ci_lo": 0.11142445799457999,
+        "ci_hi": 0.30691056910569103,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "pair_asthma": {
+        "delta": 0.07490952040875487,
+        "ci_lo": 0.030567943916550655,
+        "ci_hi": 0.12530759812175798,
+        "p_value": 0.0,
+        "fdr_q": 0.0
+      },
+      "pair_atopic_dermatitis": {
+        "delta": 0.051231165771181475,
+        "ci_lo": 0.0008652567242098151,
+        "ci_hi": 0.12481105525197346,
+        "p_value": 0.036,
+        "fdr_q": 0.047999999999999994
+      }
+    }
+  },
+  "elapsed_sec": 807.34
+}

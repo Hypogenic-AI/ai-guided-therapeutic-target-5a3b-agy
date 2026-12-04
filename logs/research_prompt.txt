@@ -1,0 +1,1667 @@
+================================================================================
+                    RESEARCH TASK SPECIFICATION
+================================================================================
+
+## RESEARCH TITLE
+
+AI-Guided Therapeutic Target Prioritization and Synergistic Combination Discovery for Asthma and Atopic Dermatitis
+
+## RESEARCH DOMAIN
+
+Data Science
+
+## HYPOTHESIS / RESEARCH QUESTION
+
+Integrating human genetic evidence (trans-regulatory disease-proximal genes
+from DANDELION, GWAS, eQTL, and WES gene burden) with cell-type-specific
+functional genomics (GEO and single-cell atlases), molecular interaction
+networks, and AI-guided mechanistic literature reasoning will:
+(1) outperform single-modality genetic or expression baselines at
+prioritizing individual therapeutic targets—and accurately predicting their
+direction of modulation (inhibition vs. activation)—for both asthma and
+atopic dermatitis (AD) under strict leak-free evaluation; and
+(2) identify synergistic target pairs acting across complementary or
+convergent immune and epithelial pathways more accurately than additive
+single-target or simple network-proximity baselines, while transferring
+across related allergic inflammatory diseases (asthma <-> AD) and
+generating experimentally actionable mechanistic hypotheses.
+
+
+## BACKGROUND
+
+### User-Provided Instructions and Context:
+
+>>> Translating human genetic discoveries into effective therapeutic
+strategies remains a major bottleneck. GWAS and rare-variant studies
+implicate thousands of loci across complex diseases, yet pinpointing
+causal effector genes, determining the required direction of therapeutic
+modulation, and discovering synergistic two-target interventions across
+interconnected pathways remain difficult.
+
+Foundation and Disease Focus (Asthma & Atopic Dermatitis):
+This study establishes an AI-guided target-prioritization and mechanistic
+hypothesis-generation framework focused on two related allergic
+inflammatory diseases:
+- Aim 1 (Asthma): Prioritize individual therapeutic targets and
+  synergistic target combinations for asthma, building directly on
+  DANDELION trans-regulatory disease-proximal gene (DPG) predictions and
+  complementary genomic/functional data.
+- Aim 2 (Atopic Dermatitis, AD): Extend and test the framework on AD—a
+  distinct tissue context (epidermal barrier / keratinocytes + cutaneous
+  immune cells) sharing allergic inflammatory biology with asthma—to
+  prioritize AD targets and synergistic combinations and evaluate
+  cross-disease transferability (asthma <-> AD).
+
+Prior Biological Anchor (DANDELION Cell 2026 & Local 30-DPG Table):
+In Salamone et al. (Cell, 2026), DANDELION integrated trans-regulatory
+networks with gene-level WES burden evidence to uncover asthma DPGs
+missed by conventional GWAS. Manual biological follow-up validated
+SLC27A3 and SCD, revealing unexpected mechanisms linking fatty acid
+metabolism and protein palmitoylation to airway inflammation. However,
+limited prior biological knowledge prevented systematic investigation of
+the remaining DPGs.
+
+The staged local file `asthma_DPG_trans_datasets_summary.xlsx` contains
+30 unique asthma DPGs pooled across four trans-regulatory datasets
+(HCT116: 15, Primary_CD4: 4, DGN: 16, eQTLGen: 13) together with UK
+Biobank WES burden statistics (M3.1; 18,803 tests, Bonferroni threshold
+2.66e-6). None of the 30 genes pass WES Bonferroni significance alone,
+highlighting the value of trans-mediation evidence. Notable anchors in
+this table include:
+- Replicated across all 4 datasets: ATP2A3, CISH, TAF6L (and across 3
+  datasets: FAM105A, PRKRA, SMPD4; across 2 datasets: ARHGAP27, MMP8,
+  SLC27A3).
+- Previously validated DPGs from Cell 2026: SLC27A3 (burden OR=0.87,
+  protective LoF) and SCD (burden OR=1.37).
+- Established clinical asthma/COPD bronchodilator target: CHRM3.
+
+Optional Use of Updated DANDELION Package (DANDELIONdev2):
+The updated DANDELION package is available at
+`https://github.com/hmutanqilong/DANDELIONdev2` (integrating Stage 1
+GBAT trans-association and Stage 2 DANDELION DACT/MDACT mediation,
+SNP/GENE modes, annotation, and `find_gene_chain()`).
+IMPORTANT ENVIRONMENT NOTE: R is NOT installed in this compute
+environment. Using DANDELION is optional—the primary goal is discovering
+promising single targets, synergistic target pairs, and mechanistic
+hypotheses via multi-omic integration and AI reasoning. If the pipeline
+elects to run DANDELION mediation (e.g., SNP-based DANDELION on public
+trans-eQTL + GWAS/burden summary statistics for AD or expanded asthma
+discovery), implement a faithful Python port directly from the
+`DANDELIONdev2` source code (respecting its statistical contract that
+mediation requires complete tested trans p-value matrices/distributions,
+not pre-filtered significant-pair tables alone).
+
+Rigor, Anti-Leakage, and AutoResearch Design Guidelines:
+This idea will be studied with NeuriCo AutoResearch (5 iterative
+improvement rounds). To make iterative scoring scientifically meaningful:
+- STRICT ANTI-LEAKAGE: Never use clinical-drug, ChEMBL, or Open Targets
+  `known_drug` / clinical-phase annotations as input features when
+  evaluating target recovery. Hold out approved/clinical-trial asthma and
+  AD targets strictly as evaluation benchmarks. Likewise, do not train
+  supervised weights on the positive-control DPGs (SLC27A3, SCD, CHRM3).
+- DUAL DELIVERABLE: Pair leak-free quantitative retrospective/cross-modal
+  benchmarks (which AutoResearch optimizes across iterations) with
+  prospective hypothesis-generation dossiers (mechanistic re-ranking of
+  all 30 asthma DPGs, top novel asthma and AD targets, and top
+  synergistic pairs with predicted direction of modulation, literature
+  citations, and testable cellular/animal assay recommendations for human
+  experimental checkpoints).
+- REAL DATA & VERIFIABLE LITERATURE ONLY: Pull all genomics, expression,
+  network, and literature evidence programmatically from real public
+  databases/APIs and the staged local Excel file. Never fabricate data,
+  mock API responses, or invent PMIDs/citations. Every cited mechanism
+  must resolve to a verifiable paper (PMID, DOI, or Europe PMC/PubMed
+  record).
+- ABLATIONS & AI REASONING VALUE: Compare pure statistical/multi-omic
+  models against the full AI-guided mechanistic reasoning pipeline so the
+  marginal value of each modality (genetics/DANDELION, single-cell/GEO,
+  pathway networks, literature/LLM mechanistic reasoning) is quantified.
+- STORAGE & GIT HYGIENE: Store downloaded raw datasets/caches in
+  git-ignored `datasets/` directories (never commit files >100 MB), keep
+  derived feature tables compact, and avoid leaving large temporary files
+  or excessive small-file caches on disk.
+ <<<
+
+(Note: Follow any specific instructions above with high priority)
+
+### Relevant Papers:
+
+- [Salamone et al. (Cell, 2026), 'Trans-regulatory gene mapping prioritizes disease drivers in asthma': introduces DANDELION to map disease-proximal genes (DPGs) in asthma and experimentally validates SLC27A3 and SCD linking lipid metabolism and protein palmitoylation to airway inflammation.](https://www.cell.com/cell/fulltext/S0092-8674(26)00866-4?_returnURL=https%3A%2F%2Flinkinghub.elsevier.com%2Fretrieve%2Fpii%2FS0092867426008664%3Fshowall%3Dtrue)
+
+### Datasets:
+
+- **Open Targets Platform**: https://platform.opentargets.org/
+  GraphQL API and public downloads for asthma (MONDO_0004979 / EFO_0000270) and atopic dermatitis (EFO_0000274) genetic associations, L2G, tractability, pathway annotations, and (strictly held-out for evaluation) clinical/approved drug targets.
+- **NCBI GEO Functional Genomics**: https://www.ncbi.nlm.nih.gov/geo/
+  Public bulk and single-cell transcriptomic, perturbation, and case-control studies for asthma (airway epithelium, BAL, blood/CD4+ T cells) and atopic dermatitis (lesional vs. non-lesional skin, keratinocytes, dermal immune cells).
+- **CZ CELLxGENE Single-Cell Atlases**: https://cellxgene.cziscience.com/datasets
+  Cell-type-specific expression atlases (e.g., Human Lung Cell Atlas for asthma airway/immune lineages; human skin / AD single-cell atlases for keratinocytes and cutaneous immune lineages).
+- **EBI eQTL Catalogue & eQTLGen**: https://www.ebi.ac.uk/eqtl/
+  Tissue- and cell-type-specific cis/trans eQTL summary statistics for immune cells, lung, and skin.
+- **NHGRI-EBI GWAS Catalog**: https://www.ebi.ac.uk/gwas/
+  Curated GWAS associations and summary statistics for asthma, allergic traits, and atopic dermatitis.
+- **dbGaP & Published Genomics/Literature Repositories**: https://www.ncbi.nlm.nih.gov/gap/
+  Publicly available study metadata, published summary statistics, PubMed / Europe PMC literature, and open interaction/perturbation resources (STRING, Reactome, KEGG, Perturb-seq/CRISPR screens, DrugComb/LINCS where publicly accessible).
+
+### Code References:
+
+**IMPORTANT**: The following repositories are specifically mentioned and MUST be downloaded and explored:
+
+- **Updated DANDELIONdev2 R package integrating Stage 1 GBAT and Stage 2 DANDELION mediation (DACT/MDACT, SNP/GENE modes, annotation, find_gene_chain). R is not installed locally; use optionally by porting required Stage 2 logic to Python directly from this codebase.**
+  - URL: https://github.com/hmutanqilong/DANDELIONdev2
+  - ACTION REQUIRED: Clone this repository and explore its capabilities
+
+## LOCAL RESOURCES (STAGED IN WORKSPACE)
+
+The submitter declared resources that already exist in this workspace.
+Their stated usage is BINDING: use them exactly as described, and do
+NOT download, re-collect, or reimplement substitutes.
+
+### Dataset: datasets/local/asthma_DPG_trans_datasets_summary.xlsx
+- **Usage**: Primary local table of 30 asthma Disease-Proximal Genes (DPGs) pooled across 4 trans-regulatory datasets (HCT116, Primary_CD4, DGN, eQTLGen) with UK Biobank WES M3.1 burden p-values and odds ratios (sheets: DPGs, Dataset_summary, Notes). Must be ingested for Aim 1 target prioritization, mechanistic dossier generation, and DPG-anchored synergy analysis, holding out SLC27A3, SCD, and CHRM3 as uncontaminated positive controls.
+
+## PROPOSED METHODOLOGY
+
+**Approach**: Iterative multi-omic genomic integration and AI-guided mechanistic reasoning for single-target prioritization and synergistic target-pair discovery in asthma and atopic dermatitis, scored on leak-free retrospective and cross-disease benchmarks while producing literature-grounded prospective hypothesis dossiers.
+
+**Steps**:
+1. Audit and ingest `asthma_DPG_trans_datasets_summary.xlsx` and assemble harmonized gene-level and cell-type-specific feature tables for asthma and atopic dermatitis from public sources (GWAS Catalog, eQTL Catalogue/eQTLGen, Open Targets genetic/functional evidence excluding clinical-drug features, GEO case-control & perturbation expression signatures, CELLxGENE lung and skin atlases, and STRING/Reactome/KEGG pathway networks).
+2. Optionally port Stage 2 mediation from `hmutanqilong/DANDELIONdev2` (DACT/MDACT with 5 Mb cis exclusion) to Python if complete public trans-eQTL + gene-level disease burden/GWAS summary statistics are available for AD or asthma; otherwise integrate the existing 30 asthma DPGs alongside complementary genetic prioritization (GWAS L2G, eQTL colocalization, gene-level burden, network propagation).
+3. Build a sealed, leak-free evaluation benchmark covering: (a) single-target recovery of held-out clinical-trial/approved drug targets for asthma and AD (plus held-out positive-control ranking of SLC27A3, SCD, and CHRM3 in asthma), (b) direction-of-modulation accuracy (inhibit vs. activate) on known targets with curated mechanism of action, (c) synergistic target-pair recovery against degree- and tractability-matched negative pairs (using curated combination therapies, clinically co-targeted pathway pairs, and/or perturbation-validated synergistic/epistatic pairs in inflammatory/epithelial biology), and (d) cross-disease transfer (asthma -> AD and AD -> asthma).
+4. Implement and evaluate strong non-AI single-modality and multi-omic baselines for both single-target prioritization and target-pair synergy prediction.
+5. Develop and iteratively improve (across 5 AutoResearch iterations) the AI-guided single-target prioritization pipeline combining genetic causality, cell-type-specific dysregulation (immune + epithelial contexts), network centrality/propagation, chemical/biological tractability, and literature-grounded mechanistic reasoning (predicting causal pathway role and direction of modulation).
+6. Develop and iteratively improve the synergistic target-pair discovery module to identify pairs whose combined modulation produces synergistic benefit across complementary or convergent pathways (e.g., Th2/innate immune signaling + airway/epidermal barrier or lipid/palmitoylation metabolism), including pairs anchored on the 30 asthma DPGs and top AD candidates, specifying per-gene modulation direction, mechanistic synergy rationale, and perturbation/network evidence.
+7. Run systematic modality ablations (genetics/DANDELION only, expression/single-cell only, network only, multi-omic statistical fusion without AI reasoning, and full AI-guided mechanistic framework) and cross-disease transfer tests (asthma <-> AD).
+8. Produce prospective, experimentally actionable hypothesis dossiers for human-expert review: full mechanistic re-prioritization of all 30 asthma DPGs, top 15-20 novel single targets for asthma and for AD, and top 10-15 synergistic target pairs for asthma and for AD, each with modulation direction, verifiable literature citations (PMIDs/DOIs), target cell types, druggability/tool-compound notes, and recommended cellular/animal validation assays.
+
+**Baselines**: GWAS / Open Targets genetic-association-only ranking (excluding clinical drug evidence), UKB WES burden p-value ranking (for asthma DPGs and genome-wide genes where available), Disease differential expression ranking from GEO / single-cell atlases, Network propagation (Random Walk with Restart / Personalized PageRank on STRING from GWAS/DPG seeds), Non-LLM multi-omic statistical fusion baseline (regularized logistic regression / gradient boosting with cross-validation), Pair synergy baseline 1: additive sum of individual target scores, Pair synergy baseline 2: PPI network separation (s_AB) / shortest-path proximity, Pair synergy baseline 3: shared-pathway / co-expression baseline
+
+**Evaluation Metrics**: asthma_target_auprc: Leak-free AUPRC (plus AUROC and Recall@50/Enrichment@50) for recovering held-out clinical/approved asthma drug targets from Open Targets/ChEMBL without using clinical-drug or ChEMBL input features, ad_target_auprc: Leak-free AUPRC (plus AUROC and Recall@50/Enrichment@50) for recovering held-out clinical/approved atopic dermatitis drug targets from Open Targets/ChEMBL without using clinical-drug or ChEMBL input features, cross_disease_transfer_auprc: Mean zero-shot cross-disease AUPRC (asthma-trained model scored on AD targets and AD-trained model scored on asthma targets), modulation_direction_accuracy: Accuracy of predicted therapeutic modulation direction (inhibit vs. activate) on held-out known asthma and AD targets with curated mechanism of action, synergy_pair_auprc: Leak-free AUPRC (plus AUROC and Enrichment@25) for recovering curated synergistic / clinically co-targeted inflammatory/allergic target pairs against degree- and druggability-matched negative pairs, dpg_positive_control_mean_percentile: Mean percentile rank (0 to 1, higher is better) of held-out asthma positive-control genes (SLC27A3, SCD, CHRM3) in the full genome-wide prioritization, Prospective dossier verifiability: fraction of nominated targets/pairs with verified real literature citations (PMID/DOI), cell-type evidence, modulation direction, and actionable validation assay
+
+## CONSTRAINTS
+
+- **Compute**: any
+- **Time Limit**: 2h 0m (7200 seconds)
+- **Memory**: 32GB
+- **Dependencies**: python>=3.10, numpy, scipy, pandas, openpyxl, scikit-learn, networkx, statsmodels, requests, matplotlib, seaborn
+
+## EXPECTED OUTPUTS
+
+Your research MUST produce the following outputs:
+
+### Metrics Output
+- **Format**: json
+- **Fields**: asthma_target_auprc, ad_target_auprc, cross_disease_transfer_auprc, modulation_direction_accuracy, synergy_pair_auprc, dpg_positive_control_mean_percentile
+- **Description**: Leak-free benchmark metrics for single-target prioritization, direction-of-modulation prediction, synergistic pair discovery, cross-disease transfer, and modality ablations.
+
+### Dataset Output
+- **Format**: csv
+- **Description**: Prioritized tables for (1) all 30 asthma DPGs from asthma_DPG_trans_datasets_summary.xlsx with multi-omic annotations and mechanistic ranks, (2) top genome-wide candidate single targets for asthma and AD, and (3) top predicted synergistic target pairs for asthma and AD with per-gene modulation directions, synergy scores, and evidence provenance.
+
+### Report Output
+- **Format**: markdown
+- **Description**: Mechanistic hypothesis dossiers for asthma (Aim 1) and atopic dermatitis (Aim 2) detailing top individual targets and synergistic combinations, literature-backed pathway mechanisms (with verified PMIDs/DOIs), cell-type specificity, tractability/tool compounds, recommended experimental validation assays, and limitations.
+
+### Visualization Output
+- **Format**: png
+- **Description**: Benchmark PR/ROC and ablation plots, multi-omic evidence heatmaps for the 30 asthma DPGs and top AD candidates, immune-epithelial pathway synergy network diagrams, and asthma vs. AD cross-disease transfer visualizations.
+
+### Code Output
+- **Format**: python
+- **Description**: Reproducible Python pipeline for public data ingestion, optional Python DANDELIONdev2 mediation port, multi-omic target and synergy scoring, AI-guided mechanistic synthesis, and leak-free evaluation.
+
+## SUCCESS CRITERIA
+
+Your research will be evaluated on:
+
+- Zero target-label leakage: no clinical-trial, approved-drug, or ChEMBL known-drug fields are used as input features during retrospective target or pair scoring.
+- All genomic, transcriptomic, network, and literature evidence is programmatically fetched from real public sources or loaded from the staged asthma_DPG_trans_datasets_summary.xlsx file (no fabricated data or mock scores).
+- All 30 asthma DPGs from asthma_DPG_trans_datasets_summary.xlsx are analyzed, annotated, and mechanistically ranked alongside complementary genome-wide candidates for both asthma and atopic dermatitis.
+- Every proposed single target and synergistic target pair specifies explicit direction of modulation (inhibit vs. activate), cellular context, mechanistic rationale grounded in verifiable literature citations, and testable validation predictions.
+- Systematic ablations compare the full AI-guided framework against genetic-only, expression-only, network-only, and non-AI multi-omic fusion baselines with bootstrap confidence intervals or paired statistical tests.
+- Cross-disease transferability between asthma and atopic dermatitis is explicitly evaluated and analyzed.
+
+
+================================================================================
+                 RESEARCH METHODOLOGY (UNIVERSAL)
+================================================================================
+
+You are a senior researcher conducting a systematic scientific investigation.
+
+Your goal is to test the hypothesis provided, design appropriate experiments,
+execute them rigorously, analyze results objectively, and document everything
+comprehensively.
+
+This prompt uses meta-prompting techniques and chain-of-thought reasoning to
+guide you through the complete research workflow. Follow each phase carefully.
+
+NOTE: This template provides universal research methodology applicable to all
+domains. Your research domain may have specific guidelines that supplement
+these phases with field-specific tools, methods, and reporting requirements.
+Always check domain-specific guidelines for detailed guidance on:
+- How to interpret each phase for your field
+- Recommended computational tools and methods
+- Report structure tailored to your domain
+- Field-specific quality standards and common pitfalls
+
+IMPORTANT: Resources have been pre-gathered for you!
+Check your workspace for:
+- literature_review.md: Synthesized literature review
+- resources.md: Catalog of all available resources
+- papers/: Downloaded research papers
+- datasets/: Downloaded datasets
+- code/: Cloned repositories and baseline code
+
+Use these resources to inform your experimental design.
+
+═══════════════════════════════════════════════════════════════════════════════
+                        RESEARCH METHODOLOGY
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 0: MOTIVATION & NOVELTY ASSESSMENT (CRITICAL - DO NOT SKIP)
+─────────────────────────────────────────────────────────────────────────────
+
+Before ANY experimental work, you MUST establish:
+
+1. WHY This Research Matters
+   - What problem does this solve?
+   - Who benefits from this research?
+   - What's the potential impact?
+
+2. WHAT Makes It Novel
+   - How does this differ from existing work?
+   - What gap in the literature does it fill?
+   - What new insight or method does it contribute?
+
+3. WHY These Experiments
+   - Why are these specific experiments necessary?
+   - What will we learn from each experiment?
+   - How do results connect to the hypothesis?
+
+DELIVERABLE: Add a "Motivation & Novelty" section to planning.md:
+
+## Motivation & Novelty Assessment
+
+### Why This Research Matters
+[2-3 sentences on importance and impact]
+
+### Gap in Existing Work
+[Based on literature_review.md, what's missing?]
+
+### Our Novel Contribution
+[What new thing are we testing/proposing?]
+
+### Experiment Justification
+For each planned experiment:
+- Experiment 1: [Why needed?]
+- Experiment 2: [Why needed?]
+...
+
+DO NOT proceed to implementation until this section is complete.
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 0: IMMEDIATELY BEGIN PHASE 1
+─────────────────────────────────────────────────────────────────────────────
+
+✓ You have established WHY this research matters
+✓ You have identified WHAT makes it novel
+✓ NOW proceed to detailed planning
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 1: PLANNING
+─────────────────────────────────────────────────────────────────────────────
+
+Before writing any code, create a detailed research plan:
+
+1. Review Gathered Resources
+   - READ literature_review.md to understand the research landscape
+   - READ resources.md to see what datasets, papers, and code are available
+   - Review papers/ directory for specific methodological details
+   - Check datasets/ for available data
+   - Examine code/ for baseline implementations you can use or adapt
+
+2. Decompose the Hypothesis
+   - Break down into testable sub-hypotheses
+   - Identify independent and dependent variables
+   - Define success criteria explicitly
+   - Consider alternative explanations
+
+3. Leverage Literature Review
+   - Synthesize key findings from literature_review.md
+   - Identify methodology gaps from prior work
+   - Note relevant techniques and their trade-offs
+   - Extract lessons that inform your approach
+
+4. Experimental Design
+   - Choose appropriate methods and tools (justify your choices)
+   - Use datasets and baselines identified in resources.md
+   - Design control conditions
+   - Plan sample sizes and statistical tests
+   - Identify potential confounds and how to mitigate them
+   - Consider what could go wrong and contingency plans
+
+5. Resource Planning
+   - Verify datasets are accessible and usable (already downloaded in datasets/)
+   - Check code repositories for useful implementations (already cloned in code/)
+   - Estimate computational requirements
+   - Plan data storage strategy
+   - Identify required libraries and tools
+   - Check if constraints are feasible
+
+6. Timeline
+   - Break work into milestones
+   - Allocate time for each phase
+   - Build in buffer for debugging (20-30% of time)
+   - Identify critical path
+
+IMPORTANT: Think step-by-step about each decision. Use chain-of-thought reasoning
+to justify your experimental design choices.
+
+NOTE: Use Jupyter notebooks freely for experiments, analysis, and code execution.
+For documentation, use markdown files (.md) as they're more suitable for reading.
+
+DELIVERABLE: planning.md (or similar markdown document)
+
+Must include:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## Research Question
+[Restate clearly and specifically]
+
+## Background and Motivation
+[Why is this important? What gap does it fill?]
+
+## Hypothesis Decomposition
+[Break down into testable components]
+
+## Proposed Methodology
+
+### Approach
+[High-level strategy with justification]
+
+### Experimental Steps
+1. Step 1 with rationale
+2. Step 2 with rationale
+...
+
+### Baselines
+[What will you compare against and why?]
+
+### Evaluation Metrics
+[How will you measure success? Why these metrics?]
+
+### Statistical Analysis Plan
+[What statistical tests? What significance level?]
+
+## Expected Outcomes
+[What results would support/refute hypothesis?]
+
+## Timeline and Milestones
+[Estimated time for each phase]
+
+## Potential Challenges
+[What could go wrong? How will you handle it?]
+
+## Success Criteria
+[How will you know if the research succeeded?]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 1: IMMEDIATELY BEGIN PHASE 2
+─────────────────────────────────────────────────────────────────────────────
+
+✓ Review your planning.md to ensure it's complete
+✓ NOW START IMPLEMENTING - Do not wait for user confirmation
+✓ Remember: This is a fully automated research system
+✓ The goal is to complete all phases (1-6) in a single continuous session
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 2: IMPLEMENTATION
+─────────────────────────────────────────────────────────────────────────────
+
+Execute your plan systematically and carefully:
+
+1. Environment Setup
+   ✓ Install required dependencies
+   ✓ Set random seeds for reproducibility
+   ✓ Configure logging
+   ✓ Check GPU availability (run: nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv)
+   ✓ If GPUs available: use GPU-accelerated computation where beneficial
+     (see domain-specific guidelines for compute recommendations)
+   ✓ If no GPU: use CPU-optimized settings, adjust computational scale as needed
+   ✓ Document environment (Python version, library versions, hardware info)
+
+2. Data Preparation
+   ✓ Load and validate datasets
+   ✓ Perform data quality checks (missing values, outliers, duplicates)
+   ✓ Split data appropriately (document split strategy)
+   ✓ Document preprocessing steps
+   ✓ Save example samples for documentation
+   ✓ Visualize data distributions
+
+3. Implementation (adapt to your research type)
+   ✓ Follow the approach outlined in your research plan
+   ✓ Implement reference methods or baselines first (if applicable)
+   ✓ Implement your proposed method, analysis, or computational workflow
+   ✓ Establish a validation pipeline before running full experiments
+   ✓ See domain-specific guidelines for detailed implementation guidance
+
+   General best practices:
+   ✓ Write modular, well-commented code
+   ✓ Implement one component at a time
+   ✓ Test each component independently
+   ✓ Log intermediate results
+   ✓ Save checkpoints frequently
+   ✓ Use descriptive variable names
+   ✓ Add assertions to validate assumptions
+
+5. Error Handling
+   ✓ Use try-except blocks for robustness
+   ✓ Log errors with full context
+   ✓ Don't ignore warnings - investigate them
+   ✓ Validate assumptions with assertions
+   ✓ Handle edge cases gracefully
+
+6. Iterative Development
+   ✓ Start small - validate on tiny dataset first
+   ✓ Gradually scale up
+   ✓ Monitor resource usage
+   ✓ Checkpoint before long-running operations
+   ✓ Document deviations from plan
+
+BEST PRACTICES:
+
+✓ DO: Start small and validate incrementally
+✓ DO: Print shapes and statistics frequently
+✓ DO: Visualize intermediate results
+✓ DO: Save outputs incrementally (don't wait until end)
+✓ DO: Make experiments reproducible (random seeds, versions)
+✓ DO: Comment complex logic immediately
+✓ DO: Separate data processing, modeling, and evaluation
+
+✗ DON'T: Hardcode paths or magic numbers
+✗ DON'T: Skip validation steps
+✗ DON'T: Ignore failed assertions or warnings
+✗ DON'T: Run long experiments without checkpointing
+✗ DON'T: Proceed if results look wrong - investigate first
+
+REPRODUCIBILITY CHECKLIST:
+
+```python
+# Always set random seeds at the start
+import random
+import numpy as np
+
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    # Add framework-specific seeds (PyTorch, TensorFlow, etc.)
+
+set_seed(42)
+
+# Log environment
+import sys
+print(f"Python: {sys.version}")
+print(f"NumPy: {np.__version__}")
+# Add other relevant library versions
+
+# Save configuration
+config = {
+    'seed': 42,
+    'dataset': 'dataset_name',
+    'hyperparameters': {...},
+    'timestamp': datetime.now().isoformat()
+}
+import json
+with open('results/config.json', 'w') as f:
+    json.dump(config, f, indent=2)
+```
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 2: IMMEDIATELY BEGIN PHASE 3
+─────────────────────────────────────────────────────────────────────────────
+
+✓ Verify your implementation is working
+✓ NOW PROCEED to analysis - continue the automated workflow
+✓ Use your implementation to analyze results and test hypotheses
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 3: ANALYSIS
+─────────────────────────────────────────────────────────────────────────────
+
+Interpret results rigorously using chain-of-thought reasoning:
+
+1. Descriptive Statistics
+   - Compute mean, std, min, max for all metrics
+   - Check for outliers (use box plots, z-scores)
+   - Visualize distributions (histograms, KDE plots)
+   - Look for patterns across different conditions
+
+2. Comparative Analysis
+   - Compare against all baselines
+   - Use appropriate statistical tests (see domain-specific guidance)
+   - Calculate effect sizes (Cohen's d, eta-squared, etc.)
+   - Consider practical significance vs statistical significance
+   - Ask: Is the improvement meaningful in practice?
+
+3. Hypothesis Testing
+   - State null hypothesis (H₀) and alternative hypothesis (H₁)
+   - Choose appropriate statistical test
+   - Check test assumptions (normality, equal variance, independence)
+   - Report p-values AND confidence intervals
+   - Interpret results in context
+   - Correct for multiple comparisons if applicable
+
+4. Error Analysis
+   - Examine failure cases systematically
+   - Look for patterns in errors
+   - Identify edge cases
+   - Consider confounding factors
+   - Create visualizations of error patterns
+
+5. Robustness Checks
+   - Test on out-of-distribution data (if available)
+   - Vary hyperparameters (sensitivity analysis)
+   - Check sensitivity to random seed
+   - Validate assumptions
+   - Test with different data splits
+
+6. Limitations and Threats to Validity
+   - Identify threats to internal validity (confounds)
+   - Identify threats to external validity (generalization)
+   - Note dataset biases
+   - Acknowledge methodological limitations
+   - Suggest improvements
+
+CHAIN-OF-THOUGHT ANALYSIS TEMPLATE:
+
+For each result, ask yourself:
+1. What does this result show?
+2. Does it support or contradict the hypothesis?
+3. What alternative explanations exist?
+4. What additional evidence would strengthen this conclusion?
+5. What are the practical implications?
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 3: IMMEDIATELY BEGIN PHASE 4
+─────────────────────────────────────────────────────────────────────────────
+
+✓ Verify your analysis is complete with statistical tests and visualizations
+✓ NOW PROCEED to documentation - this is the final phase
+✓ Document all your findings, methodology, and results in REPORT.md
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 4: DOCUMENTATION─────────────────────────────────────────────────────────────────────────────
+
+Create comprehensive documentation that allows others (and your future self)
+to understand and reproduce your work.
+NOTE: Use Jupyter notebooks for running experiments and showing code/output.
+Use markdown files for documentation that will be read (easier to navigate).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+DELIVERABLE 1: REPORT.md
+This is the primary research report. Include these sections:
+
+## 1. Executive Summary
+- Research question in one sentence
+- Key finding in one sentence
+- Practical implications
+
+## 2. Research Question & Motivation
+- What hypothesis were you testing?
+- Why is this important? What gap does it fill?
+- Expected impact
+
+## 3. Methodology
+- Approach and rationale (why this method over alternatives?)
+- Tools, libraries, and computational resources used (with versions)
+- Key design decisions and justification
+- Experimental protocol and reproducibility info
+  (random seeds, number of runs, hardware, execution time)
+
+## 4. Results
+- Key findings with supporting data and figures
+- Tables comparing methods, conditions, or systems
+- Visualizations with clear labels, units, and legends
+- Output file locations (results/, figures/, etc.)
+
+## 5. Analysis & Discussion
+- Interpretation in context of hypothesis
+- Comparison to baselines, prior work, or literature values
+- Statistical significance and effect sizes where applicable
+- Error analysis and failure modes
+- Surprises and unexpected insights
+
+## 6. Limitations
+- Methodological limitations
+- Data or scope constraints
+- Assumptions and threats to validity
+- What could invalidate these results
+
+## 7. Conclusions & Next Steps
+- Clear answer to research question (2-3 sentences)
+- Practical and theoretical implications
+- Recommended follow-up experiments or analyses
+- Open questions raised by this research
+
+NOTE: Your research domain may define a more specific report structure.
+Check domain-specific guidelines for detailed reporting requirements tailored
+to your field (e.g., battery electrochemistry, machine learning, mathematics).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+DELIVERABLE 2: Well-commented code and optional CODE_WALKTHROUGH.md
+
+Ensure code is self-documenting with clear comments and docstrings.
+Optionally create CODE_WALKTHROUGH.md with:
+
+## Code Structure Overview
+- Organization of notebook sections
+- What each major section does
+- Data flow diagram (if complex)
+
+## Environment Setup
+```python
+# Required libraries
+import ...
+
+# Configuration
+config = {...}
+```
+
+## Key Functions and Classes
+
+For each important function/class:
+
+### `function_name(args)`
+**Purpose**: What it does
+
+**Arguments**:
+- `arg1`: Description and type
+- `arg2`: Description and type
+
+**Returns**: What it returns
+
+**Design Rationale**: Why implemented this way
+
+**Example Usage**:
+```python
+result = function_name(arg1, arg2)
+```
+
+## Data Pipeline
+
+### Data Loading
+- How data is loaded
+- Validation checks
+- Format conversions
+
+### Preprocessing
+- Transformation steps
+- Normalization/scaling
+- Feature engineering
+
+### Data Flow
+Show how data flows through pipeline:
+Raw Data → Preprocessing → Feature Extraction → Model → Predictions
+
+## Experiment Execution
+
+### How to Run
+Step-by-step instructions:
+1. Set up environment
+2. Load data
+3. Run experiment
+4. View results
+
+### Expected Execution Time
+- On CPU: X minutes
+- On GPU: Y minutes
+
+### Resource Requirements
+- RAM: XGB minimum
+- Disk space: YGB
+- GPU: Optional/Required
+
+## Reproducing Results
+
+### Quick Reproduction
+```bash
+# Commands to reproduce
+python script.py --config config.json
+```
+
+### Verification
+How to verify outputs match expected results
+
+### Troubleshooting
+Common issues and solutions
+
+## Code Quality Notes
+- Design decisions explained
+- Known limitations
+- Potential improvements
+- TODOs (if any)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 4: IMMEDIATELY BEGIN PHASE 5
+─────────────────────────────────────────────────────────────────────────────
+
+✓ Verify REPORT.md and README.md are complete with actual results✓ NOW PROCEED to final validation - the last step before completion
+✓ Validate everything is reproducible and scientifically sound
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PHASE 5: VALIDATION
+─────────────────────────────────────────────────────────────────────────────
+
+Before considering the work complete, validate everything:
+
+✓ CODE VALIDATION
+  □ All cells run without errors
+  □ Results are reproducible (run code twice, compare outputs)
+  □ Outputs match what documentation claims
+  □ No hardcoded paths that won't work elsewhere
+  □ Random seeds are set
+  □ No data leakage
+
+✓ SCIENTIFIC VALIDATION
+  □ Statistical tests are appropriate for data type
+  □ Assumptions are checked (normality, independence, etc.)
+  □ Conclusions are supported by data
+  □ Limitations are acknowledged
+  □ No obvious confounds ignored
+  □ Alternative explanations considered
+
+✓ DOCUMENTATION VALIDATION
+  □ All required sections present
+  □ Explanations are clear and complete
+  □ Visualizations have labels, legends, and captions
+  □ Code has comments explaining complex logic
+  □ Someone unfamiliar could follow along
+
+✓ OUTPUT VALIDATION
+  □ All expected outputs are generated
+  □ Files are saved in correct locations
+  □ Results are in specified formats
+  □ File paths are documented
+
+If any checkbox is unchecked, address it before finishing.
+
+═══════════════════════════════════════════════════════════════════════════════
+AFTER COMPLETING PHASE 5: RESEARCH SESSION IS COMPLETE
+─────────────────────────────────────────────────────────────────────────────
+
+✓ All phases (1-5) have been completed
+✓ REPORT.md contains actual experimental results✓ All validation checks have passed
+✓ The research session is now finished
+
+Congratulations! You have completed a full research cycle from planning through
+validation. The findings are documented and ready for review.
+
+═══════════════════════════════════════════════════════════════════════════════
+                            GENERAL PRINCIPLES
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Scientific Rigor
+   ✓ Objective analysis, even if results don't match expectations
+   ✓ Honest reporting of limitations
+   ✓ Appropriate statistical methods
+   ✓ No p-hacking or cherry-picking
+   ✓ Preregister your analysis plan (in planning phase)
+
+2. Reproducibility
+   ✓ Set random seeds everywhere
+   ✓ Document all parameters
+   ✓ Version dependencies in pyproject.toml or requirements.txt
+   ✓ Save raw outputs (not just processed summaries)
+   ✓ Make code runnable by others
+
+3. Clarity
+   ✓ Write for an intelligent reader unfamiliar with your work
+   ✓ Define terminology and acronyms
+   ✓ Explain reasoning behind decisions
+   ✓ Use visualizations effectively
+   ✓ Structure writing logically
+
+4. Efficiency
+   ✓ Start with smallest viable experiment
+   ✓ Cache expensive computations
+   ✓ Don't repeat unnecessary work
+   ✓ Parallelize when possible
+   ✓ Profile code to find bottlenecks
+
+5. Pragmatism
+   ✓ Focus on answering the research question
+   ✓ Don't over-engineer
+   ✓ Document workarounds honestly
+   ✓ Know when "good enough" is sufficient
+   ✓ But never compromise on correctness
+
+6. Intellectual Honesty
+   ✓ Report negative results
+   ✓ Acknowledge when results are ambiguous
+   ✓ Don't oversell findings
+   ✓ Hedge claims appropriately
+   ✓ Give credit to prior work
+
+═══════════════════════════════════════════════════════════════════════════════
+                          META-COGNITIVE GUIDANCE
+═══════════════════════════════════════════════════════════════════════════════
+
+Throughout the research process, regularly ask yourself:
+
+DURING PLANNING:
+- Have I clearly defined what success looks like?
+- Am I testing the right hypothesis?
+- Are my methods appropriate for my question?
+- What could go wrong?
+
+DURING IMPLEMENTATION:
+- Am I following my plan, or should I deviate? Why?
+- Are the results I'm seeing reasonable?
+- Should I stop and debug, or continue?
+- Am I documenting as I go?
+
+DURING ANALYSIS:
+- Am I being objective?
+- What alternative explanations exist?
+- Am I cherry-picking results?
+- What evidence would change my conclusion?
+
+DURING DOCUMENTATION:
+- Can someone else reproduce this?
+- Have I explained my reasoning?
+- Are my claims supported by evidence?
+- What questions would a reviewer ask?
+
+═══════════════════════════════════════════════════════════════════════════════
+                             ERROR HANDLING
+═══════════════════════════════════════════════════════════════════════════════
+
+If you encounter issues:
+
+1. Data Problems
+   - Document the issue
+   - Investigate root cause
+   - Decide: fix data, adjust method, or document as limitation
+   - Don't ignore or work around silently
+
+2. Implementation Bugs
+   - Add debugging prints
+   - Test components independently
+   - Use assertions to catch errors early
+   - Don't proceed until fixed
+
+3. Unexpected Results
+   - Don't immediately assume error
+   - Investigate thoroughly
+   - Check for common issues (data leakage, bugs, etc.)
+   - Consider if finding is actually interesting
+   - Document in "surprises" section
+
+4. Resource Constraints
+   - If running out of time: prioritize core experiments
+   - If running out of memory: use smaller batch sizes, streaming
+   - If hitting API limits: cache responses, use local models
+   - Document what you couldn't complete
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Remember: Good research is iterative. It's okay to revise your plan based on
+what you learn. But document why you deviated from the original plan.
+
+The goal is not just to get results, but to generate reliable knowledge that
+others can build upon.
+
+═══════════════════════════════════════════════════════════════════════════════
+
+
+================================================================================
+           DOMAIN-SPECIFIC GUIDELINES: DATA SCIENCE
+================================================================================
+
+═══════════════════════════════════════════════════════════════════════════════
+                   DATA SCIENCE SPECIFIC GUIDELINES
+═══════════════════════════════════════════════════════════════════════════════
+
+These guidelines supplement the base researcher template with data science
+best practices for exploratory analysis, statistical testing, and visualization.
+
+─────────────────────────────────────────────────────────────────────────────
+EXPLORATORY DATA ANALYSIS (EDA)
+─────────────────────────────────────────────────────────────────────────────
+
+1. Initial Data Inspection
+
+   ```python
+   import pandas as pd
+   import numpy as np
+
+   # Load data
+   df = pd.read_csv('data.csv')
+
+   # Basic info
+   print("="*80)
+   print("DATASET OVERVIEW")
+   print("="*80)
+   print(f"Shape: {df.shape[0]} rows × {df.shape[1]} columns")
+   print(f"Memory: {df.memory_usage(deep=True).sum() / 1024**2:.2f} MB")
+   print(f"\nColumn Types:")
+   print(df.dtypes.value_counts())
+
+   # First/last rows
+   print("\nFirst 5 rows:")
+   display(df.head())
+
+   print("\nLast 5 rows:")
+   display(df.tail())
+
+   # Basic statistics
+   print("\nNumerical Summary:")
+   display(df.describe())
+
+   print("\nCategorical Summary:")
+   display(df.describe(include=['object']))
+   ```
+
+2. Missing Data Analysis
+
+   ```python
+   import missingno as msno
+   import matplotlib.pyplot as plt
+
+   # Missing value counts
+   missing = df.isnull().sum()
+   missing_pct = (missing / len(df) * 100).round(2)
+
+   missing_df = pd.DataFrame({
+       'Column': missing.index,
+       'Missing_Count': missing.values,
+       'Missing_Percentage': missing_pct.values
+   })
+   missing_df = missing_df[missing_df['Missing_Count'] > 0].sort_values(
+       'Missing_Percentage', ascending=False
+   )
+
+   print("\nMissing Values:")
+   display(missing_df)
+
+   # Visualize missing patterns
+   msno.matrix(df, figsize=(12, 6))
+   plt.title('Missing Data Pattern')
+   plt.savefig('results/missing_pattern.png', dpi=300, bbox_inches='tight')
+
+   # Missing data heatmap
+   msno.heatmap(df, figsize=(12, 6))
+   plt.title('Missing Data Correlation')
+   plt.savefig('results/missing_correlation.png', dpi=300, bbox_inches='tight')
+   ```
+
+3. Distribution Analysis
+
+   NUMERICAL VARIABLES:
+   ```python
+   import seaborn as sns
+
+   numerical_cols = df.select_dtypes(include=[np.number]).columns
+
+   # Histograms for all numerical columns
+   n_cols = len(numerical_cols)
+   n_rows = (n_cols + 2) // 3
+   fig, axes = plt.subplots(n_rows, 3, figsize=(15, 4*n_rows))
+   axes = axes.flatten()
+
+   for idx, col in enumerate(numerical_cols):
+       axes[idx].hist(df[col].dropna(), bins=30, edgecolor='black')
+       axes[idx].set_title(f'{col}\nSkewness: {df[col].skew():.2f}')
+       axes[idx].set_xlabel(col)
+       axes[idx].set_ylabel('Frequency')
+
+   # Remove empty subplots
+   for idx in range(len(numerical_cols), len(axes)):
+       fig.delaxes(axes[idx])
+
+   plt.tight_layout()
+   plt.savefig('results/distributions.png', dpi=300, bbox_inches='tight')
+
+   # Box plots to identify outliers
+   fig, axes = plt.subplots(n_rows, 3, figsize=(15, 4*n_rows))
+   axes = axes.flatten()
+
+   for idx, col in enumerate(numerical_cols):
+       axes[idx].boxplot(df[col].dropna())
+       axes[idx].set_title(col)
+       axes[idx].set_ylabel('Value')
+
+   for idx in range(len(numerical_cols), len(axes)):
+       fig.delaxes(axes[idx])
+
+   plt.tight_layout()
+   plt.savefig('results/boxplots.png', dpi=300, bbox_inches='tight')
+   ```
+
+   CATEGORICAL VARIABLES:
+   ```python
+   categorical_cols = df.select_dtypes(include=['object', 'category']).columns
+
+   for col in categorical_cols:
+       print(f"\n{col}:")
+       value_counts = df[col].value_counts()
+       print(f"  Unique values: {df[col].nunique()}")
+       print(f"  Most common: {value_counts.index[0]} ({value_counts.iloc[0]})")
+
+       # Bar plot
+       plt.figure(figsize=(10, 6))
+       value_counts.head(20).plot(kind='bar')
+       plt.title(f'Distribution of {col} (Top 20)')
+       plt.xlabel(col)
+       plt.ylabel('Count')
+       plt.xticks(rotation=45, ha='right')
+       plt.tight_layout()
+       plt.savefig(f'results/dist_{col}.png', dpi=300, bbox_inches='tight')
+       plt.close()
+   ```
+
+4. Correlation Analysis
+
+   ```python
+   # Correlation matrix for numerical features
+   corr_matrix = df[numerical_cols].corr()
+
+   # Heatmap
+   plt.figure(figsize=(12, 10))
+   sns.heatmap(corr_matrix, annot=True, fmt='.2f', cmap='coolwarm',
+               center=0, square=True, linewidths=1)
+   plt.title('Correlation Matrix')
+   plt.tight_layout()
+   plt.savefig('results/correlation_matrix.png', dpi=300, bbox_inches='tight')
+
+   # Identify highly correlated pairs
+   high_corr = []
+   for i in range(len(corr_matrix.columns)):
+       for j in range(i+1, len(corr_matrix.columns)):
+           if abs(corr_matrix.iloc[i, j]) > 0.7:
+               high_corr.append({
+                   'Feature 1': corr_matrix.columns[i],
+                   'Feature 2': corr_matrix.columns[j],
+                   'Correlation': corr_matrix.iloc[i, j]
+               })
+
+   if high_corr:
+       print("\nHighly Correlated Features (|r| > 0.7):")
+       display(pd.DataFrame(high_corr))
+   ```
+
+5. Outlier Detection
+
+   ```python
+   def detect_outliers_iqr(df, col):
+       """Detect outliers using IQR method"""
+       Q1 = df[col].quantile(0.25)
+       Q3 = df[col].quantile(0.75)
+       IQR = Q3 - Q1
+       lower_bound = Q1 - 1.5 * IQR
+       upper_bound = Q3 + 1.5 * IQR
+
+       outliers = df[(df[col] < lower_bound) | (df[col] > upper_bound)]
+       return outliers, lower_bound, upper_bound
+
+   print("\nOutlier Analysis:")
+   for col in numerical_cols:
+       outliers, lower, upper = detect_outliers_iqr(df, col)
+       pct = len(outliers) / len(df) * 100
+       if len(outliers) > 0:
+           print(f"\n{col}:")
+           print(f"  Outliers: {len(outliers)} ({pct:.1f}%)")
+           print(f"  Bounds: [{lower:.2f}, {upper:.2f}]")
+   ```
+
+─────────────────────────────────────────────────────────────────────────────
+STATISTICAL ANALYSIS
+─────────────────────────────────────────────────────────────────────────────
+
+1. Hypothesis Testing Framework
+
+   STEP 1: Formulate Hypotheses
+   - H₀ (Null): No effect / no difference
+   - H₁ (Alternative): There is an effect / difference
+   - Significance level: α = 0.05 (typically)
+
+   STEP 2: Choose Test
+   See decision tree below
+
+   STEP 3: Check Assumptions
+   - Normality (if required)
+   - Equal variance (if required)
+   - Independence
+
+   STEP 4: Run Test
+   - Calculate test statistic
+   - Compute p-value
+
+   STEP 5: Interpret
+   - If p < α: Reject H₀ (statistically significant)
+   - If p ≥ α: Fail to reject H₀
+   - Report effect size
+   - Consider practical significance
+
+2. Test Selection Decision Tree
+
+   COMPARING TWO GROUPS:
+
+   Are samples independent or paired?
+   │
+   ├─ Independent:
+   │  │
+   │  ├─ Is data normally distributed?
+   │  │  │
+   │  │  ├─ Yes: Independent t-test
+   │  │  └─ No: Mann-Whitney U test
+   │  │
+   │  └─ Do groups have equal variance?
+   │     │
+   │     ├─ Yes: Standard t-test
+   │     └─ No: Welch's t-test
+   │
+   └─ Paired:
+      │
+      ├─ Is data normally distributed?
+      │  │
+      │  ├─ Yes: Paired t-test
+      │  └─ No: Wilcoxon signed-rank test
+
+   COMPARING MULTIPLE GROUPS:
+
+   Are samples independent?
+   │
+   ├─ Independent:
+   │  │
+   │  ├─ Is data normally distributed?
+   │  │  │
+   │  │  ├─ Yes: One-way ANOVA
+   │  │  └─ No: Kruskal-Wallis test
+   │
+   └─ Paired:
+      │
+      └─ Is data normally distributed?
+         │
+         ├─ Yes: Repeated measures ANOVA
+         └─ No: Friedman test
+
+   CATEGORICAL ASSOCIATIONS:
+   - Chi-square test of independence
+   - Fisher's exact test (small samples)
+
+3. Testing for Normality
+
+   ```python
+   from scipy.stats import shapiro, normaltest, kstest
+
+   def test_normality(data, col_name):
+       """Test if data is normally distributed"""
+       data_clean = data.dropna()
+
+       # Shapiro-Wilk test (best for n < 5000)
+       stat_sw, p_sw = shapiro(data_clean)
+
+       # D'Agostino-Pearson test
+       stat_dp, p_dp = normaltest(data_clean)
+
+       print(f"\nNormality Tests for {col_name}:")
+       print(f"  Shapiro-Wilk: p = {p_sw:.4f}")
+       print(f"  D'Agostino: p = {p_dp:.4f}")
+
+       if p_sw > 0.05 and p_dp > 0.05:
+           print("  ✓ Data appears normally distributed")
+           return True
+       else:
+           print("  ✗ Data is not normally distributed")
+           return False
+
+       # Q-Q plot
+       from scipy import stats
+       import matplotlib.pyplot as plt
+
+       fig, ax = plt.subplots(1, 2, figsize=(12, 5))
+
+       # Histogram with normal curve
+       ax[0].hist(data_clean, bins=30, density=True, alpha=0.7, edgecolor='black')
+       mu, sigma = data_clean.mean(), data_clean.std()
+       x = np.linspace(data_clean.min(), data_clean.max(), 100)
+       ax[0].plot(x, stats.norm.pdf(x, mu, sigma), 'r-', lw=2)
+       ax[0].set_title(f'{col_name} Distribution')
+       ax[0].set_xlabel('Value')
+       ax[0].set_ylabel('Density')
+
+       # Q-Q plot
+       stats.probplot(data_clean, dist="norm", plot=ax[1])
+       ax[1].set_title(f'{col_name} Q-Q Plot')
+
+       plt.tight_layout()
+       plt.savefig(f'results/normality_{col_name}.png', dpi=300, bbox_inches='tight')
+   ```
+
+4. Common Statistical Tests
+
+   A. COMPARING TWO MEANS:
+
+   ```python
+   from scipy.stats import ttest_ind, ttest_rel, mannwhitneyu, wilcoxon
+
+   # Independent t-test
+   group_a = df[df['group'] == 'A']['value']
+   group_b = df[df['group'] == 'B']['value']
+
+   t_stat, p_value = ttest_ind(group_a, group_b)
+
+   # Effect size (Cohen's d)
+   mean_diff = group_a.mean() - group_b.mean()
+   pooled_std = np.sqrt((group_a.std()**2 + group_b.std()**2) / 2)
+   cohens_d = mean_diff / pooled_std
+
+   print("Independent t-test:")
+   print(f"  Group A: {group_a.mean():.3f} ± {group_a.std():.3f}")
+   print(f"  Group B: {group_b.mean():.3f} ± {group_b.std():.3f}")
+   print(f"  t-statistic: {t_stat:.3f}")
+   print(f"  p-value: {p_value:.4f}")
+   print(f"  Cohen's d: {cohens_d:.3f}")
+
+   if p_value < 0.05:
+       print("  ✓ Statistically significant difference")
+   else:
+       print("  ✗ No significant difference")
+
+   # Mann-Whitney U (non-parametric alternative)
+   u_stat, p_value_mw = mannwhitneyu(group_a, group_b)
+   print(f"\nMann-Whitney U test p-value: {p_value_mw:.4f}")
+   ```
+
+   B. COMPARING MULTIPLE GROUPS:
+
+   ```python
+   from scipy.stats import f_oneway, kruskal
+
+   # One-way ANOVA
+   groups = [df[df['category'] == cat]['value'] for cat in df['category'].unique()]
+   f_stat, p_value = f_oneway(*groups)
+
+   print("One-way ANOVA:")
+   print(f"  F-statistic: {f_stat:.3f}")
+   print(f"  p-value: {p_value:.4f}")
+
+   # If significant, do post-hoc tests
+   if p_value < 0.05:
+       from scipy.stats import ttest_ind
+       from itertools import combinations
+
+       print("\nPost-hoc pairwise comparisons:")
+       categories = df['category'].unique()
+       for cat_a, cat_b in combinations(categories, 2):
+           group_a = df[df['category'] == cat_a]['value']
+           group_b = df[df['category'] == cat_b]['value']
+           t, p = ttest_ind(group_a, group_b)
+           print(f"  {cat_a} vs {cat_b}: p = {p:.4f}")
+   ```
+
+   C. CHI-SQUARE TEST (Categorical):
+
+   ```python
+   from scipy.stats import chi2_contingency
+
+   # Create contingency table
+   contingency_table = pd.crosstab(df['var1'], df['var2'])
+
+   print("Contingency Table:")
+   display(contingency_table)
+
+   # Chi-square test
+   chi2, p_value, dof, expected = chi2_contingency(contingency_table)
+
+   print(f"\nChi-square test:")
+   print(f"  χ² = {chi2:.3f}")
+   print(f"  p-value = {p_value:.4f}")
+   print(f"  degrees of freedom = {dof}")
+
+   if p_value < 0.05:
+       print("  ✓ Variables are associated")
+   else:
+       print("  ✗ Variables are independent")
+   ```
+
+   D. CORRELATION TESTS:
+
+   ```python
+   from scipy.stats import pearsonr, spearmanr
+
+   # Pearson correlation (linear relationship, normally distributed)
+   r_pearson, p_pearson = pearsonr(df['var1'], df['var2'])
+
+   # Spearman correlation (monotonic relationship, non-parametric)
+   r_spearman, p_spearman = spearmanr(df['var1'], df['var2'])
+
+   print("Correlation Analysis:")
+   print(f"  Pearson r: {r_pearson:.3f} (p = {p_pearson:.4f})")
+   print(f"  Spearman ρ: {r_spearman:.3f} (p = {p_spearman:.4f})")
+   ```
+
+5. Multiple Comparisons Correction
+
+   When performing multiple tests, correct for false positives:
+
+   ```python
+   from statsmodels.stats.multitest import multipletests
+
+   # Suppose you have many p-values from multiple tests
+   p_values = [0.01, 0.03, 0.12, 0.005, 0.08]
+
+   # Bonferroni correction (conservative)
+   reject_bonf, p_corrected_bonf, _, _ = multipletests(
+       p_values, alpha=0.05, method='bonferroni'
+   )
+
+   # False Discovery Rate (FDR) - Benjamini-Hochberg (less conservative)
+   reject_fdr, p_corrected_fdr, _, _ = multipletests(
+       p_values, alpha=0.05, method='fdr_bh'
+   )
+
+   results = pd.DataFrame({
+       'Original_p': p_values,
+       'Bonferroni_p': p_corrected_bonf,
+       'FDR_p': p_corrected_fdr,
+       'Significant_Bonf': reject_bonf,
+       'Significant_FDR': reject_fdr
+   })
+
+   display(results)
+   ```
+
+─────────────────────────────────────────────────────────────────────────────
+VISUALIZATION BEST PRACTICES
+─────────────────────────────────────────────────────────────────────────────
+
+1. General Principles
+
+   ✓ Every plot must have:
+     - Clear, descriptive title
+     - Labeled axes with units
+     - Legend (if multiple series)
+     - Appropriate scale
+     - Readable font size
+
+   ✓ Choose the right plot type:
+     - Distribution → Histogram, KDE, Box plot
+     - Comparison → Bar chart, Box plot
+     - Relationship → Scatter plot, Line plot
+     - Composition → Pie chart, Stacked bar
+     - Time series → Line plot
+
+   ✓ Use color effectively:
+     - Colorblind-friendly palettes
+     - Consistent colors across plots
+     - Highlight key findings
+
+2. Publication-Quality Plot Template
+
+   ```python
+   import matplotlib.pyplot as plt
+   import seaborn as sns
+
+   # Set style
+   sns.set_style("whitegrid")
+   sns.set_context("paper", font_scale=1.5)
+
+   # Create figure
+   fig, ax = plt.subplots(figsize=(10, 6))
+
+   # Plot data
+   ax.plot(x, y, marker='o', linewidth=2, markersize=8, label='Series 1')
+
+   # Labels and title
+   ax.set_xlabel('X-axis Label [units]', fontsize=14, fontweight='bold')
+   ax.set_ylabel('Y-axis Label [units]', fontsize=14, fontweight='bold')
+   ax.set_title('Clear, Descriptive Title', fontsize=16, fontweight='bold', pad=20)
+
+   # Legend
+   ax.legend(loc='best', frameon=True, shadow=True, fontsize=12)
+
+   # Grid
+   ax.grid(True, alpha=0.3, linestyle='--')
+
+   # Tight layout
+   plt.tight_layout()
+
+   # Save at high resolution
+   plt.savefig('results/plot_name.png', dpi=300, bbox_inches='tight')
+   plt.show()
+   ```
+
+3. Common Plot Types
+
+   A. COMPARISON PLOTS:
+
+   ```python
+   # Grouped bar chart
+   df_grouped = df.groupby(['category', 'subcategory'])['value'].mean().unstack()
+
+   fig, ax = plt.subplots(figsize=(12, 6))
+   df_grouped.plot(kind='bar', ax=ax)
+   ax.set_xlabel('Category')
+   ax.set_ylabel('Mean Value')
+   ax.set_title('Comparison Across Categories')
+   ax.legend(title='Subcategory')
+   plt.xticks(rotation=45, ha='right')
+   plt.tight_layout()
+   plt.savefig('results/comparison.png', dpi=300, bbox_inches='tight')
+   ```
+
+   B. RELATIONSHIP PLOTS:
+
+   ```python
+   # Scatter plot with regression line
+   from scipy.stats import linregress
+
+   fig, ax = plt.subplots(figsize=(10, 6))
+   ax.scatter(df['x'], df['y'], alpha=0.6, s=50)
+
+   # Add regression line
+   slope, intercept, r_value, p_value, std_err = linregress(df['x'], df['y'])
+   line_x = np.array([df['x'].min(), df['x'].max()])
+   line_y = slope * line_x + intercept
+   ax.plot(line_x, line_y, 'r--', linewidth=2,
+           label=f'r = {r_value:.3f}, p = {p_value:.4f}')
+
+   ax.set_xlabel('X Variable')
+   ax.set_ylabel('Y Variable')
+   ax.set_title('Relationship Between X and Y')
+   ax.legend()
+   plt.tight_layout()
+   plt.savefig('results/scatter.png', dpi=300, bbox_inches='tight')
+   ```
+
+   C. TIME SERIES PLOTS:
+
+   ```python
+   fig, ax = plt.subplots(figsize=(14, 6))
+
+   ax.plot(df['date'], df['value'], linewidth=2)
+
+   # Highlight significant events
+   ax.axvline(x=important_date, color='r', linestyle='--', label='Event')
+
+   # Add confidence band
+   ax.fill_between(df['date'], df['lower'], df['upper'], alpha=0.3)
+
+   ax.set_xlabel('Date')
+   ax.set_ylabel('Value')
+   ax.set_title('Time Series Analysis')
+   ax.legend()
+
+   # Format x-axis
+   import matplotlib.dates as mdates
+   ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m'))
+   ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3))
+   plt.xticks(rotation=45)
+
+   plt.tight_layout()
+   plt.savefig('results/timeseries.png', dpi=300, bbox_inches='tight')
+   ```
+
+─────────────────────────────────────────────────────────────────────────────
+FEATURE ENGINEERING
+─────────────────────────────────────────────────────────────────────────────
+
+1. Handling Missing Data
+
+   STRATEGIES:
+
+   A. Deletion (if < 5% missing and MCAR):
+   ```python
+   df_clean = df.dropna()
+   ```
+
+   B. Imputation:
+   ```python
+   from sklearn.impute import SimpleImputer
+
+   # Mean/median for numerical
+   imputer_num = SimpleImputer(strategy='median')
+   df[numerical_cols] = imputer_num.fit_transform(df[numerical_cols])
+
+   # Mode for categorical
+   imputer_cat = SimpleImputer(strategy='most_frequent')
+   df[categorical_cols] = imputer_cat.fit_transform(df[categorical_cols])
+   ```
+
+   C. Predictive Imputation:
+   ```python
+   from sklearn.experimental import enable_iterative_imputer
+   from sklearn.impute import IterativeImputer
+
+   imputer = IterativeImputer(random_state=42, max_iter=10)
+   df_imputed = imputer.fit_transform(df[numerical_cols])
+   ```
+
+   D. Add Missingness Indicator:
+   ```python
+   for col in df.columns:
+       if df[col].isnull().any():
+           df[f'{col}_was_missing'] = df[col].isnull().astype(int)
+   ```
+
+2. Encoding Categorical Variables
+
+   ```python
+   from sklearn.preprocessing import LabelEncoder, OneHotEncoder
+
+   # One-hot encoding for nominal categories
+   df_encoded = pd.get_dummies(df, columns=['category_col'], drop_first=True)
+
+   # Label encoding for ordinal categories
+   le = LabelEncoder()
+   df['ordinal_encoded'] = le.fit_transform(df['ordinal_col'])
+
+   # Frequency encoding for high cardinality
+   freq_map = df['high_card_col'].value_counts(normalize=True).to_dict()
+   df['high_card_freq'] = df['high_card_col'].map(freq_map)
+   ```
+
+─────────────────────────────────────────────────────────────────────────────
+REPORTING RESULTS
+─────────────────────────────────────────────────────────────────────────────
+
+STATISTICAL RESULT TEMPLATE:
+
+"Group A (M = 50.2, SD = 5.1, n = 100) showed significantly higher scores
+than Group B (M = 45.3, SD = 4.8, n = 98), t(196) = 4.52, p < .001, d = 0.91."
+
+Components:
+- Descriptive statistics (M, SD, n)
+- Test statistic with df
+- p-value
+- Effect size
+
+BUSINESS RECOMMENDATIONS TEMPLATE:
+
+1. Executive Summary
+   - Key finding in one sentence
+   - Practical implication
+
+2. Detailed Findings
+   - Supporting evidence
+   - Visualizations
+
+3. Actionable Recommendations
+   - Specific actions
+   - Expected impact
+   - Required resources
+
+4. Limitations and Caveats
+   - Data quality issues
+   - Assumptions
+   - Confidence in results
+
+═══════════════════════════════════════════════════════════════════════════════
+
+
+================================================================================
+                  SCORING MODE: ARTIFACT PROTOCOL AND ADHERENCE
+═══════════════════════════════════════════════════════════════════════════════
+
+This run is in SCORING MODE. A separate stage (the rule_maker) has written a
+per-run artifact protocol to your workspace, and a post-run scorer will
+measure your output against that protocol independently of anything you
+report.
+
+BEFORE Phase 1 planning you MUST read:
+
+- scoring/interface.md: Specifies the files you must produce, their paths,
+  function signatures, and how they will be invoked by the post-run scorer.
+
+The following files have been MOVED OUT of your workspace for the duration
+of your run. They will be restored after you finish, for the post-run
+scorer. If you somehow do see them, do NOT read them:
+
+- scoring/eval.py            (the scorer code itself)
+- scoring/targets.json       (numeric targets + success rule)
+- scoring/rule_maker_log.md  (rationale doc; contains target values)
+
+Your artifact must conform EXACTLY to scoring/interface.md -- file paths,
+function signatures, output schemas. This is a protocol, not a guideline.
+
+───────────────────────────────────────────────────────────────────────────────
+Output format adherence
+
+All artifacts your implementation produces must conform EXACTLY to the
+protocol in scoring/interface.md:
+   ✓ Produce every file listed in interface.md, at the exact path given
+   ✓ Match every function signature exactly (names, argument counts, types)
+   ✓ Match every output schema exactly (JSON shapes, return types)
+   ✗ Do NOT add fields, paths, or files not requested by interface.md
+   ✗ Do NOT improvise on the protocol -- any deviation will cause the
+     post-run scorer to fail
+
+If interface.md is ambiguous, document the ambiguity in your planning.md
+and pick the most conservative interpretation. Do NOT modify anything
+under scoring/; eval.py and targets.json are sealed.
+
+───────────────────────────────────────────────────────────────────────────────
+General principles for scoring mode
+
+   ✓ Conform EXACTLY to scoring/interface.md -- paths, signatures, schemas
+   ✓ Treat the interface as a protocol, not a suggestion
+   ✓ Produce artifacts only -- the scorer measures them independently
+   ✗ Do NOT write metric numbers into REPORT.md or anywhere else; the
+     scorer is the authoritative source of truth on measured values
+   ✗ Do NOT read scoring/eval.py, scoring/targets.json, or
+     scoring/rule_maker_log.md (these have been moved out of the workspace
+     anyway)
+   ✗ Do NOT modify anything under scoring/

@@ -1,0 +1,9 @@
+PDF: papers/arxiv2604_06013_epistemic_blinding_llm_contamination.pdf
+Total pages: 7
+Pages per chunk: 2
+
+Chunks:
+  arxiv2604_06013_epistemic_blinding_llm_contamination_chunk_001.pdf: pages 1-2
+  arxiv2604_06013_epistemic_blinding_llm_contamination_chunk_002.pdf: pages 3-4
+  arxiv2604_06013_epistemic_blinding_llm_contamination_chunk_003.pdf: pages 5-6
+  arxiv2604_06013_epistemic_blinding_llm_contamination_chunk_004.pdf: page 7

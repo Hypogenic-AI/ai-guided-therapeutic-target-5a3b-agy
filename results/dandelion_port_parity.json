@@ -1,0 +1,109 @@
+{
+  "source_repo": "https://github.com/hmutanqilong/DANDELIONdev2",
+  "toy_dataset": "code/DANDELIONdev2/data/toy_gene_example.rda",
+  "p_trans_shape": [
+    5000,
+    50
+  ],
+  "p_burden_rows": 18105,
+  "cis_exclusion_bp": 5000000,
+  "target_fdr": 0.1,
+  "mdact_n_sig_pairs": 28,
+  "mdact_n_sig_exposures": 17,
+  "mdact_n_total_exposures": 50,
+  "dact_n_sig_pairs": 17,
+  "dact_n_sig_exposures": 10,
+  "n_regulatory_chains_depth_ge2": 0,
+  "top_10_mdact_pairs": [
+    {
+      "periph_cand": "PPAPDC2",
+      "med_gene": "LDLR",
+      "trans_pval": 2.8118e-05,
+      "burden_pval": 1.31198e-55,
+      "DANDELION_score": 6.021672891461992e-08,
+      "DANDELION_pval": 1.1274932644802592e-08,
+      "DANDELION_qvalue": 5.3161307420244224e-05
+    },
+    {
+      "periph_cand": "ERAP2",
+      "med_gene": "SH2B3",
+      "trans_pval": 0.00019516,
+      "burden_pval": 1.94431e-14,
+      "DANDELION_score": 1.626638425434461e-06,
+      "DANDELION_pval": 1.9785619824124237e-07,
+      "DANDELION_qvalue": 0.0009188441846323295
+    },
+    {
+      "periph_cand": "ERAP2",
+      "med_gene": "ABCA1",
+      "trans_pval": 0.00090794,
+      "burden_pval": 2.99379e-49,
+      "DANDELION_score": 8.072606089148655e-06,
+      "DANDELION_pval": 1.202811401160804e-06,
+      "DANDELION_qvalue": 0.002792928073495387
+    },
+    {
+      "periph_cand": "ZFP90",
+      "med_gene": "SH2B3",
+      "trans_pval": 0.00048665,
+      "burden_pval": 1.94431e-14,
+      "DANDELION_score": 8.614739029908953e-06,
+      "DANDELION_pval": 1.2289644550446203e-06,
+      "DANDELION_qvalue": 0.005672899924485968
+    },
+    {
+      "periph_cand": "NMB",
+      "med_gene": "FCGRT",
+      "trans_pval": 0.00051353,
+      "burden_pval": 5.26605e-05,
+      "DANDELION_score": 2.8950666384097306e-05,
+      "DANDELION_pval": 2.1483736605926412e-06,
+      "DANDELION_qvalue": 0.010075872468179488
+    },
+    {
+      "periph_cand": "DDRGK1",
+      "med_gene": "SH2B3",
+      "trans_pval": 0.00115893,
+      "burden_pval": 1.94431e-14,
+      "DANDELION_score": 1.705916415638056e-05,
+      "DANDELION_pval": 3.4329818411553447e-06,
+      "DANDELION_qvalue": 0.01586037610613769
+    },
+    {
+      "periph_cand": "TRAF3IP2",
+      "med_gene": "SH2B3",
+      "trans_pval": 0.00117121,
+      "burden_pval": 1.94431e-14,
+      "DANDELION_score": 1.9232371722079965e-05,
+      "DANDELION_pval": 3.899061575131929e-06,
+      "DANDELION_qvalue": 0.018052655092860834
+    },
+    {
+      "periph_cand": "LIG3",
+      "med_gene": "TET2",
+      "trans_pval": 0.00036054,
+      "burden_pval": 2.59531e-07,
+      "DANDELION_score": 1.7403157785457025e-05,
+      "DANDELION_pval": 4.289381455986434e-06,
+      "DANDELION_qvalue": 0.020121488410032366
+    },
+    {
+      "periph_cand": "HERPUD1",
+      "med_gene": "SH2B3",
+      "trans_pval": 0.00090211,
+      "burden_pval": 1.94431e-14,
+      "DANDELION_score": 3.1539630688087304e-05,
+      "DANDELION_pval": 5.016551980584285e-06,
+      "DANDELION_qvalue": 0.023231652222085824
+    },
+    {
+      "periph_cand": "STMN3",
+      "med_gene": "LDLR",
+      "trans_pval": 0.00964789,
+      "burden_pval": 1.31198e-55,
+      "DANDELION_score": 3.644577010741917e-05,
+      "DANDELION_pval": 2.0437872245548376e-05,
+      "DANDELION_qvalue": 0.025906219295713132
+    }
+  ]
+}

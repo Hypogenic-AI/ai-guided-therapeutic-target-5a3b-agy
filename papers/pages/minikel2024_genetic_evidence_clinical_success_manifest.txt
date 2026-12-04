@@ -1,0 +1,12 @@
+PDF: papers/minikel2024_genetic_evidence_clinical_success.pdf
+Total pages: 20
+Pages per chunk: 3
+
+Chunks:
+  minikel2024_genetic_evidence_clinical_success_chunk_001.pdf: pages 1-3
+  minikel2024_genetic_evidence_clinical_success_chunk_002.pdf: pages 4-6
+  minikel2024_genetic_evidence_clinical_success_chunk_003.pdf: pages 7-9
+  minikel2024_genetic_evidence_clinical_success_chunk_004.pdf: pages 10-12
+  minikel2024_genetic_evidence_clinical_success_chunk_005.pdf: pages 13-15
+  minikel2024_genetic_evidence_clinical_success_chunk_006.pdf: pages 16-18
+  minikel2024_genetic_evidence_clinical_success_chunk_007.pdf: pages 19-20

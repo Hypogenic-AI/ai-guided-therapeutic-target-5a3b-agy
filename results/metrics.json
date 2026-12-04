@@ -1,0 +1,21 @@
+{
+  "asthma_target_auprc": 0.5903699670390211,
+  "ad_target_auprc": 0.507973063038025,
+  "cross_disease_transfer_auprc": 0.17255547432155405,
+  "modulation_direction_accuracy": 0.8789046084885839,
+  "modulation_direction_balanced_accuracy": 0.8648448195177828,
+  "synergy_pair_auprc": 0.9752606945538473,
+  "dpg_positive_control_mean_percentile": 0.6833554670208057,
+  "dpg_positive_controls": {
+    "SLC27A3": 0.20863213811420983,
+    "SCD": 0.8598937583001328,
+    "CHRM3": 0.9815405046480744
+  },
+  "dpg_control_directions": {
+    "SLC27A3": 0.8828998016205806,
+    "SCD": 0.6682664785459375,
+    "CHRM3": 0.6401933383531894
+  },
+  "transfer_asthma_to_ad_auprc": 0.2172958510779271,
+  "transfer_ad_to_asthma_auprc": 0.127815097565181
+}

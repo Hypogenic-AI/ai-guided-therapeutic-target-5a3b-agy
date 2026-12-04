@@ -1,0 +1,33 @@
+PDF: papers/huang2026_multimodal_asthma_prioritization.pdf
+Total pages: 55
+Pages per chunk: 2
+
+Chunks:
+  huang2026_multimodal_asthma_prioritization_chunk_001.pdf: pages 1-2
+  huang2026_multimodal_asthma_prioritization_chunk_002.pdf: pages 3-4
+  huang2026_multimodal_asthma_prioritization_chunk_003.pdf: pages 5-6
+  huang2026_multimodal_asthma_prioritization_chunk_004.pdf: pages 7-8
+  huang2026_multimodal_asthma_prioritization_chunk_005.pdf: pages 9-10
+  huang2026_multimodal_asthma_prioritization_chunk_006.pdf: pages 11-12
+  huang2026_multimodal_asthma_prioritization_chunk_007.pdf: pages 13-14
+  huang2026_multimodal_asthma_prioritization_chunk_008.pdf: pages 15-16
+  huang2026_multimodal_asthma_prioritization_chunk_009.pdf: pages 17-18
+  huang2026_multimodal_asthma_prioritization_chunk_010.pdf: pages 19-20
+  huang2026_multimodal_asthma_prioritization_chunk_011.pdf: pages 21-22
+  huang2026_multimodal_asthma_prioritization_chunk_012.pdf: pages 23-24
+  huang2026_multimodal_asthma_prioritization_chunk_013.pdf: pages 25-26
+  huang2026_multimodal_asthma_prioritization_chunk_014.pdf: pages 27-28
+  huang2026_multimodal_asthma_prioritization_chunk_015.pdf: pages 29-30
+  huang2026_multimodal_asthma_prioritization_chunk_016.pdf: pages 31-32
+  huang2026_multimodal_asthma_prioritization_chunk_017.pdf: pages 33-34
+  huang2026_multimodal_asthma_prioritization_chunk_018.pdf: pages 35-36
+  huang2026_multimodal_asthma_prioritization_chunk_019.pdf: pages 37-38
+  huang2026_multimodal_asthma_prioritization_chunk_020.pdf: pages 39-40
+  huang2026_multimodal_asthma_prioritization_chunk_021.pdf: pages 41-42
+  huang2026_multimodal_asthma_prioritization_chunk_022.pdf: pages 43-44
+  huang2026_multimodal_asthma_prioritization_chunk_023.pdf: pages 45-46
+  huang2026_multimodal_asthma_prioritization_chunk_024.pdf: pages 47-48
+  huang2026_multimodal_asthma_prioritization_chunk_025.pdf: pages 49-50
+  huang2026_multimodal_asthma_prioritization_chunk_026.pdf: pages 51-52
+  huang2026_multimodal_asthma_prioritization_chunk_027.pdf: pages 53-54
+  huang2026_multimodal_asthma_prioritization_chunk_028.pdf: page 55

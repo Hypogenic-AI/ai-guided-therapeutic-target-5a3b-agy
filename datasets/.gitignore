@@ -1,0 +1,17 @@
+# Exclude large downloaded data files from git
+*
+
+# Keep documentation, download/ingestion scripts, small samples, and staged local resources
+!.gitignore
+!README.md
+!**/
+!**/README.md
+!**/samples/
+!**/*_sample.csv
+!**/download.sh
+!**/download_instructions.txt
+!**/*.py
+!local/
+!local/**
+!open_targets/dpg_symbol_to_ensembl.json
+!clinical_trials/asthma_ad_combination_trials.csv

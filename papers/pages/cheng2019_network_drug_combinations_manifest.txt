@@ -1,0 +1,9 @@
+PDF: papers/cheng2019_network_drug_combinations.pdf
+Total pages: 11
+Pages per chunk: 3
+
+Chunks:
+  cheng2019_network_drug_combinations_chunk_001.pdf: pages 1-3
+  cheng2019_network_drug_combinations_chunk_002.pdf: pages 4-6
+  cheng2019_network_drug_combinations_chunk_003.pdf: pages 7-9
+  cheng2019_network_drug_combinations_chunk_004.pdf: pages 10-11

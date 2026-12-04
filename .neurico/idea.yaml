@@ -132,7 +132,7 @@ idea:
         to Python directly from this codebase.
   local_resources:
     datasets:
-    - path: /net/spaces/scratch/chenhao/asthma_DPG_trans_datasets_summary.xlsx
+    - path: datasets/local/asthma_DPG_trans_datasets_summary.xlsx
       name: asthma_DPG_trans_datasets_summary.xlsx
       usage: 'Primary local table of 30 asthma Disease-Proximal Genes (DPGs) pooled
         across 4 trans-regulatory datasets (HCT116, Primary_CD4, DGN, eQTLGen) with
@@ -311,3 +311,5 @@ idea:
     github_repo_name: ai-guided-therapeutic-target-5a3b-agy
     github_repo_url: https://github.com/Hypogenic-AI/ai-guided-therapeutic-target-5a3b-agy
     github_repo_private: false
+  _runtime_compute_backend: dsi-slurm-native
+_runtime_compute_backend: dsi-slurm-native

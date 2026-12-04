@@ -1,0 +1,28 @@
+[project]
+name = "research-workspace"
+version = "0.1.0"
+description = "Research workspace for AI-Guided Therapeutic Target Prioritization and Synergistic Combination Discovery for Asthma and Atopic Dermatitis"
+requires-python = ">=3.10"
+dependencies = [
+    "accelerate>=1.15.0",
+    "httpx>=0.29.0",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.10.9",
+    "networkx>=3.4.2",
+    "numpy>=2.2.6",
+    "openpyxl>=3.1.5",
+    "pandas>=2.3.3",
+    "pyarrow>=25.0.1",
+    "pypdf>=7.2.0",
+    "pyyaml>=6.0.4",
+    "rdata>=0.11.2",
+    "requests>=2.34.2",
+    "scikit-learn>=1.7.2",
+    "scipy>=1.15.3",
+    "seaborn>=0.13.2",
+    "statsmodels>=0.15.0",
+    "torch>=2.14.1",
+    "tqdm>=4.70.1",
+    "transformers>=5.20.2",
+    "xgboost>=3.2.0",
+]

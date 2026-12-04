@@ -1,0 +1,21 @@
+PDF: papers/arxiv2603_20346_g2dr_target_prioritization.pdf
+Total pages: 32
+Pages per chunk: 2
+
+Chunks:
+  arxiv2603_20346_g2dr_target_prioritization_chunk_001.pdf: pages 1-2
+  arxiv2603_20346_g2dr_target_prioritization_chunk_002.pdf: pages 3-4
+  arxiv2603_20346_g2dr_target_prioritization_chunk_003.pdf: pages 5-6
+  arxiv2603_20346_g2dr_target_prioritization_chunk_004.pdf: pages 7-8
+  arxiv2603_20346_g2dr_target_prioritization_chunk_005.pdf: pages 9-10
+  arxiv2603_20346_g2dr_target_prioritization_chunk_006.pdf: pages 11-12
+  arxiv2603_20346_g2dr_target_prioritization_chunk_007.pdf: pages 13-14
+  arxiv2603_20346_g2dr_target_prioritization_chunk_008.pdf: pages 15-16
+  arxiv2603_20346_g2dr_target_prioritization_chunk_009.pdf: pages 17-18
+  arxiv2603_20346_g2dr_target_prioritization_chunk_010.pdf: pages 19-20
+  arxiv2603_20346_g2dr_target_prioritization_chunk_011.pdf: pages 21-22
+  arxiv2603_20346_g2dr_target_prioritization_chunk_012.pdf: pages 23-24
+  arxiv2603_20346_g2dr_target_prioritization_chunk_013.pdf: pages 25-26
+  arxiv2603_20346_g2dr_target_prioritization_chunk_014.pdf: pages 27-28
+  arxiv2603_20346_g2dr_target_prioritization_chunk_015.pdf: pages 29-30
+  arxiv2603_20346_g2dr_target_prioritization_chunk_016.pdf: pages 31-32
