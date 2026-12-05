@@ -16,7 +16,7 @@ Conforms strictly to scoring/interface.md:
 from __future__ import annotations
 
 import warnings
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -29,6 +29,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
 
 WS = Path(__file__).resolve().parent.parent
 FEAT_DIR = WS / "artifacts" / "features"
@@ -46,7 +47,7 @@ ACTIVE_CONFIG: Dict[str, object] = {
     "domain_align_transfer": True,
     "target_model": "ensemble_v4",
     "dir_model": "ensemble_v1",
-    "pair_model": "ensemble_v5",
+    "pair_model": "ensemble_v6",
 }
 
 # Sign-consistent, de-collided feature blocks for zero-shot cross-disease target transfer
@@ -516,6 +517,35 @@ def _load_pair_cache() -> None:
     inv_deg = np.where(deg_arr > 0, 1.0 / np.maximum(deg_arr, 1.0), 0.0).astype(np.float32)
     adj_ra_left = (adj @ sparse.diags(inv_deg)).tocsr()
 
+    # Lightweight sparse factors for degree-corrected PPI PMI, disease-RWR 2-hop bridging,
+    # and Information-Content (IC) weighted Reactome specificity (<0.1s)
+    adj_bin = (adj > 0).astype(np.float32).tocsr()
+    two_m = float(adj.nnz)
+    sum_deg2 = float(np.sum(deg_arr.astype(np.float64) ** 2))
+    rwr_scaled: Dict[str, np.ndarray] = {}
+    adj_rwr_left: Dict[str, sparse.csr_matrix] = {}
+    adj_bin_rwr_left: Dict[str, sparse.csr_matrix] = {}
+    for dis in ("asthma", "atopic_dermatitis"):
+        rwr_d = npz[f"rwr_gen_{dis}"].astype(np.float32)
+        scale_r = float(n) if float(rwr_d.sum()) > 0 else 1.0
+        rs = (rwr_d * scale_r).astype(np.float32)
+        rwr_scaled[dis] = rs
+        w_node = (rs * inv_deg).astype(np.float32)
+        adj_rwr_left[dis] = (adj @ sparse.diags(w_node)).tocsr()
+        adj_bin_rwr_left[dis] = (adj_bin @ sparse.diags(w_node)).tocsr()
+
+    pw_sizes_f = pw_sizes.astype(np.float32)
+    ic_p = (-np.log(np.clip(pw_sizes_f / float(max(n, 1)), 1e-9, 1.0))).astype(np.float32)
+    max_ic_global = float(np.max(ic_p)) if len(ic_p) else 1.0
+    pw_bin = (pw_mat > 0).astype(np.float32).tocsr()
+    pw_ic = (pw_bin @ sparse.diags(ic_p)).tocsr()
+    pw_ic_sum = np.asarray(pw_ic.sum(axis=1)).ravel().astype(np.float32)
+    pw_ic_max = np.asarray(pw_ic.max(axis=1).toarray()).ravel().astype(np.float32)
+    pw_ic_l2 = np.sqrt(np.asarray(pw_ic.multiply(pw_ic).sum(axis=1)).ravel()).astype(np.float32)
+    pw_ic_norm = (
+        sparse.diags(np.where(pw_ic_l2 > 0, 1.0 / np.maximum(pw_ic_l2, 1e-8), 0.0)) @ pw_ic
+    ).tocsr()
+
     # Precompute row-normalized curated signaling, target-class, localization & blinded LLM-axis vectors
     all_cols_s: List[str] = _CACHE["all_cols"]  # type: ignore[assignment]
     c2i_s: Dict[str, int] = _CACHE["col_to_idx"]  # type: ignore[assignment]
@@ -570,8 +600,20 @@ def _load_pair_cache() -> None:
 
     _CACHE["p_g2i"] = p_g2i
     _CACHE["adj"] = adj
+    _CACHE["adj_bin"] = adj_bin
     _CACHE["adj_norm"] = adj_norm
     _CACHE["adj_ra_left"] = adj_ra_left
+    _CACHE["two_m"] = two_m
+    _CACHE["sum_deg2"] = sum_deg2
+    _CACHE["rwr_scaled"] = rwr_scaled
+    _CACHE["adj_rwr_left"] = adj_rwr_left
+    _CACHE["adj_bin_rwr_left"] = adj_bin_rwr_left
+    _CACHE["pw_bin"] = pw_bin
+    _CACHE["pw_ic"] = pw_ic
+    _CACHE["pw_ic_sum"] = pw_ic_sum
+    _CACHE["pw_ic_max"] = pw_ic_max
+    _CACHE["pw_ic_norm"] = pw_ic_norm
+    _CACHE["max_ic_global"] = max_ic_global
     _CACHE["adj_sets"] = adj_sets
     _CACHE["top15_mods"] = top15_mods
     _CACHE["deg_arr"] = deg_arr
@@ -1207,13 +1249,26 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
     mode = str(ACTIVE_CONFIG.get("mode", "full"))
 
     adj: sparse.csr_matrix = _CACHE["adj"]  # type: ignore[assignment]
+    adj_bin: sparse.csr_matrix = _CACHE["adj_bin"]  # type: ignore[assignment]
     adj_norm: sparse.csr_matrix = _CACHE["adj_norm"]  # type: ignore[assignment]
     adj_ra_left: sparse.csr_matrix = _CACHE["adj_ra_left"]  # type: ignore[assignment]
+    deg_arr: np.ndarray = _CACHE["deg_arr"]  # type: ignore[assignment]
+    two_m: float = float(_CACHE["two_m"])
+    sum_deg2: float = float(_CACHE["sum_deg2"])
+    rwr_scaled: np.ndarray = _CACHE["rwr_scaled"][dis]  # type: ignore[index]
+    adj_rwr_left: sparse.csr_matrix = _CACHE["adj_rwr_left"][dis]  # type: ignore[index]
+    adj_bin_rwr_left: sparse.csr_matrix = _CACHE["adj_bin_rwr_left"][dis]  # type: ignore[index]
     adj_sets: List[set] = _CACHE["adj_sets"]  # type: ignore[assignment]
     inv_log_deg: np.ndarray = _CACHE["inv_log_deg"]  # type: ignore[assignment]
     ppi_norm: np.ndarray = _CACHE["ppi_norm"]  # type: ignore[assignment]
     pw_norm: np.ndarray = _CACHE["pw_norm"]  # type: ignore[assignment]
     pw_tfidf: sparse.csr_matrix = _CACHE["pw_tfidf_norm"]  # type: ignore[assignment]
+    pw_bin: sparse.csr_matrix = _CACHE["pw_bin"]  # type: ignore[assignment]
+    pw_ic: sparse.csr_matrix = _CACHE["pw_ic"]  # type: ignore[assignment]
+    pw_ic_sum: np.ndarray = _CACHE["pw_ic_sum"]  # type: ignore[assignment]
+    pw_ic_max: np.ndarray = _CACHE["pw_ic_max"]  # type: ignore[assignment]
+    pw_ic_norm: sparse.csr_matrix = _CACHE["pw_ic_norm"]  # type: ignore[assignment]
+    max_ic_global: float = float(_CACHE["max_ic_global"])
     pw_all: List[set] = _CACHE["pw_all_sets"]  # type: ignore[assignment]
     pw_broad: List[set] = _CACHE["pw_broad_sets"]  # type: ignore[assignment]
     pw_spec: List[set] = _CACHE["pw_spec_sets"]  # type: ignore[assignment]
@@ -1228,7 +1283,7 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
     loc_flag_norm: np.ndarray = _CACHE["loc_flag_norm"]  # type: ignore[assignment]
     llm_ax_norm: np.ndarray = _CACHE["llm_ax_norm"][dis]  # type: ignore[index]
 
-    uniq_genes = sorted({g for p in pairs for g in p})
+    uniq_genes = sorted({str(g) for p in pairs for g in p})
     dir_prior_map = dict(zip(uniq_genes, _unsupervised_direction_prior(dis, uniq_genes)))
 
     epi_col = 0 if dis == "asthma" else 1
@@ -1239,29 +1294,73 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
             return 0.0
         return float(mat[gi, c2i[col]])
 
+    n_p = len(pairs)
     rows = []
-    unsup_pair = np.zeros(len(pairs), dtype=float)
+    unsup_pair = np.zeros(n_p, dtype=float)
 
     # Vectorize sparse dot products across all valid pairs in ONE batch (canonically ordered for exact symmetry)
     ia_list = [p_g2i.get(str(ga)) for ga, _ in pairs]
     ib_list = [p_g2i.get(str(gb)) for _, gb in pairs]
     valid_pos = [k for k, (ia, ib) in enumerate(zip(ia_list, ib_list)) if ia is not None and ib is not None]
-    w_ab_vec = np.zeros(len(pairs), dtype=float)
-    diff2_vec = np.zeros(len(pairs), dtype=float)
-    ra_w_vec = np.zeros(len(pairs), dtype=float)
-    pw_tfidf_vec = np.zeros(len(pairs), dtype=float)
+    w_ab_vec = np.zeros(n_p, dtype=float)
+    a_norm_1hop_vec = np.zeros(n_p, dtype=float)
+    diff2_vec = np.zeros(n_p, dtype=float)
+    ra_w_vec = np.zeros(n_p, dtype=float)
+    cn_pmi_vec = np.zeros(n_p, dtype=float)
+    cn_z_vec = np.zeros(n_p, dtype=float)
+    cn_cm_pmi_vec = np.zeros(n_p, dtype=float)
+    rwr_bridge_w_vec = np.zeros(n_p, dtype=float)
+    rwr_bridge_u_vec = np.zeros(n_p, dtype=float)
+    pw_tfidf_vec = np.zeros(n_p, dtype=float)
+    pw_ic_cos_vec = np.zeros(n_p, dtype=float)
+    pw_ic_jacc_vec = np.zeros(n_p, dtype=float)
+    pw_resnik_vec = np.zeros(n_p, dtype=float)
+    pw_lin_vec = np.zeros(n_p, dtype=float)
+    pw_ic_mean_sh_vec = np.zeros(n_p, dtype=float)
+
     if valid_pos:
         ia_v = np.array([min(ia_list[k], ib_list[k]) for k in valid_pos], dtype=np.int32)
         ib_v = np.array([max(ia_list[k], ib_list[k]) for k in valid_pos], dtype=np.int32)
         w_ab_vec[valid_pos] = np.asarray(adj[ia_v, ib_v]).ravel()
+        a_norm_1hop_vec[valid_pos] = np.asarray(adj_norm[ia_v, ib_v]).ravel()
         diff2_vec[valid_pos] = np.asarray(adj_norm[ia_v].multiply(adj_norm[ib_v]).sum(axis=1)).ravel()
         ra_w_vec[valid_pos] = np.asarray(adj_ra_left[ia_v].multiply(adj[ib_v]).sum(axis=1)).ravel()
         pw_tfidf_vec[valid_pos] = np.asarray(pw_tfidf[ia_v].multiply(pw_tfidf[ib_v]).sum(axis=1)).ravel()
 
+        shared_cnt = np.asarray(adj_bin[ia_v].multiply(adj_bin[ib_v]).sum(axis=1)).ravel().astype(np.float64)
+        da_deg = deg_arr[ia_v].astype(np.float64)
+        db_deg = deg_arr[ib_v].astype(np.float64)
+        exp_simple = (da_deg * db_deg) / max(two_m, 1.0)
+        exp_cm = (da_deg * db_deg * sum_deg2) / max(two_m * two_m, 1.0)
+        cn_pmi_vec[valid_pos] = np.log((shared_cnt + 0.5) / (exp_simple + 0.5))
+        cn_z_vec[valid_pos] = np.clip((shared_cnt - exp_simple) / np.sqrt(exp_simple + 1.0), -10.0, 25.0)
+        cn_cm_pmi_vec[valid_pos] = np.log((shared_cnt + 0.5) / (exp_cm + 0.5))
+
+        rwr_bw = np.asarray(adj_rwr_left[ia_v].multiply(adj[ib_v]).sum(axis=1)).ravel()
+        rwr_bu = np.asarray(adj_bin_rwr_left[ia_v].multiply(adj_bin[ib_v]).sum(axis=1)).ravel()
+        rwr_bridge_w_vec[valid_pos] = np.log1p(np.maximum(0.0, rwr_bw))
+        rwr_bridge_u_vec[valid_pos] = np.log1p(np.maximum(0.0, rwr_bu))
+
+        pw_ic_cos_vec[valid_pos] = np.asarray(pw_ic_norm[ia_v].multiply(pw_ic_norm[ib_v]).sum(axis=1)).ravel()
+        sh_mat = pw_bin[ia_v].multiply(pw_ic[ib_v])
+        sh_sum = np.asarray(sh_mat.sum(axis=1)).ravel().astype(np.float64)
+        sh_cnt = np.asarray((sh_mat > 0).sum(axis=1)).ravel().astype(np.float64)
+        sh_max = np.asarray(sh_mat.max(axis=1).toarray()).ravel().astype(np.float64)
+        denom_j = pw_ic_sum[ia_v].astype(np.float64) + pw_ic_sum[ib_v].astype(np.float64) - sh_sum
+        denom_l = pw_ic_max[ia_v].astype(np.float64) + pw_ic_max[ib_v].astype(np.float64)
+        pw_ic_jacc_vec[valid_pos] = np.where(denom_j > 1e-8, sh_sum / np.maximum(denom_j, 1e-8), 0.0)
+        pw_resnik_vec[valid_pos] = sh_max / max(max_ic_global, 1e-8)
+        pw_lin_vec[valid_pos] = np.where(denom_l > 1e-8, 2.0 * sh_max / np.maximum(denom_l, 1e-8), 0.0)
+        pw_ic_mean_sh_vec[valid_pos] = np.where(
+            sh_cnt > 0, (sh_sum / np.maximum(sh_cnt, 1.0)) / max(max_ic_global, 1e-8), 0.0
+        )
+
     for idx_p, (ga, gb) in enumerate(pairs):
         sa, sb = str(ga), str(gb)
-        ia = ia_list[idx_p]
-        ib = ib_list[idx_p]
+        if sa > sb:
+            sa, sb = sb, sa
+        ia = p_g2i.get(sa)
+        ib = p_g2i.get(sb)
         ga_i = g2i.get(sa)
         gb_i = g2i.get(sb)
 
@@ -1276,10 +1375,11 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
         u_lit_a = float(unsup["lit"][ga_i]) if (use_lit and ga_i is not None) else 0.0
         u_lit_b = float(unsup["lit"][gb_i]) if (use_lit and gb_i is not None) else 0.0
 
-        # 1. PPI topology, weighted Resource Allocation, 2-hop coupling & Cheng s_AB
+        # 1. PPI topology, weighted Resource Allocation, 2-hop coupling, degree-corrected PMI & Cheng s_AB
         if ia is not None and ib is not None:
             lo_i, hi_i = (ia, ib) if ia <= ib else (ib, ia)
             w_ab = float(w_ab_vec[idx_p])
+            a_norm_1hop = float(a_norm_1hop_vec[idx_p])
             d_ab = float(_bfs_distances_from(lo_i, cutoff=5).get(hi_i, 6))
             inv_d = 1.0 / (1.0 + d_ab) if d_ab < 6 else 0.0
             na_set, nb_set = adj_sets[lo_i], adj_sets[hi_i]
@@ -1292,6 +1392,12 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
             ra_w_log = float(np.log1p(max(0.0, float(ra_w_vec[idx_p]))))
             diff_2hop = float(diff2_vec[idx_p])
             diff_2hop_direct = diff_2hop * (1.0 + w_ab)
+            cn_pmi = float(cn_pmi_vec[idx_p])
+            cn_z = float(cn_z_vec[idx_p])
+            cn_cm_pmi = float(cn_cm_pmi_vec[idx_p])
+            rwr_bridge_w = float(rwr_bridge_w_vec[idx_p])
+            rwr_bridge_u = float(rwr_bridge_u_vec[idx_p])
+            rwr_geom = float(np.log1p(np.sqrt(max(0.0, float(rwr_scaled[lo_i])) * max(0.0, float(rwr_scaled[hi_i])))))
             br_a = float(len(na_set & spec_pw_members[hi_i])) / max(float(len(na_set)), 1.0)
             br_b = float(len(nb_set & spec_pw_members[lo_i])) / max(float(len(nb_set)), 1.0)
             pw_bridge = 0.5 * (br_a + br_b)
@@ -1303,14 +1409,15 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
             comp_exp_ind = float((za < 0.0) and (zb < 0.0) and (s_ab >= 0.0))
             comp_exp_cont = float((-0.5 * (za + zb)) * (1.0 / (1.0 + np.exp(-2.0 * s_ab))))
         else:
-            w_ab = inv_d = ppi_jacc = cn_log = adamic_adar = ra_w_log = 0.0
+            w_ab = a_norm_1hop = inv_d = ppi_jacc = cn_log = adamic_adar = ra_w_log = 0.0
             diff_2hop = diff_2hop_direct = pw_bridge = ppi_cos = 0.0
+            cn_pmi = cn_z = cn_cm_pmi = rwr_bridge_w = rwr_bridge_u = rwr_geom = 0.0
             ppi_l2 = 1.4142135623730951
             comp_exp_ind = comp_exp_cont = 0.0
             s_ab = 2.0
             za = zb = 0.0
 
-        # 2. Pathway convergence & Szymkiewicz-Simpson asymmetric overlap
+        # 2. Pathway convergence, Szymkiewicz-Simpson overlap & IC-weighted Reactome specificity
         if ia is not None and ib is not None:
             lo_i, hi_i = (ia, ib) if ia <= ib else (ib, ia)
             pa_all, pb_all = pw_all[lo_i], pw_all[hi_i]
@@ -1336,18 +1443,26 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
             sp_jacc = float(sp_inter) / float(sp_union) if sp_union > 0 else 0.0
             pw_ov_spec = float(sp_inter) / float(min_sp) if min_sp > 0 else 0.0
             conv_div = float(np.log1p(br_inter)) * (1.0 - sp_jacc)
+
+            pw_ic_cos = float(pw_ic_cos_vec[idx_p])
+            pw_ic_jacc = float(pw_ic_jacc_vec[idx_p])
+            pw_resnik = float(pw_resnik_vec[idx_p])
+            pw_lin = float(pw_lin_vec[idx_p])
+            pw_ic_mean_sh = float(pw_ic_mean_sh_vec[idx_p])
+            pw_ov_ic_pen = pw_ov_all * pw_resnik
+            pw_ic_conv_div = pw_resnik * (1.0 - sp_jacc)
         else:
             pw_jacc = pw_dice = pw_ov_all = pw_inter_log = pw_tfidf_cos = pw_svd_cos = 0.0
             pw_ov_broad = sp_jacc = pw_ov_spec = conv_div = 0.0
+            pw_ic_cos = pw_ic_jacc = pw_resnik = pw_lin = pw_ic_mean_sh = pw_ov_ic_pen = pw_ic_conv_div = 0.0
             br_inter = sp_inter = 0
 
         # 3. HPA dual-compartment complementarity
         if ia is not None and ib is not None:
-            lo_i, hi_i = (ia, ib) if ia <= ib else (ib, ia)
-            ca, cb = hpa_comp[lo_i], hpa_comp[hi_i]
-            comp_cos = float(np.dot(hpa_comp_norm[lo_i], hpa_comp_norm[hi_i]))
+            ca, cb = hpa_comp[ia], hpa_comp[ib]
+            comp_cos = float(np.dot(hpa_comp_norm[ia], hpa_comp_norm[ib]))
             comp_union_gain = float(np.mean(np.maximum(ca, cb)) - 0.5 * (np.mean(ca) + np.mean(cb)))
-            mon_cos = float(np.dot(hpa_mon_norm[lo_i], hpa_mon_norm[hi_i]))
+            mon_cos = float(np.dot(hpa_mon_norm[ia], hpa_mon_norm[ib]))
 
             epi_a, epi_b = float(ca[epi_col]), float(cb[epi_col])
             t2_a, t2_b = float(ca[2]), float(cb[2])
@@ -1363,6 +1478,7 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
         else:
             comp_cos = comp_union_gain = mon_cos = 0.0
             epi_x_imm = sm_x_imm = inn_x_adp = epi_x_t2 = 0.0
+            epi_a = epi_b = imm_a = imm_b = 0.0
 
         # 4. Patient-level GEO co-expression & coverage gain
         if ia is not None and ib is not None and ia in geo_pz and ib in geo_pz:
@@ -1382,12 +1498,24 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
         else:
             r_pat = cov_u = inc_cov = 0.0
 
-        # 5. Modulation-direction complementarity
+        # 5. Modulation-direction & modality/expression complementarity
         da = dir_prior_map.get(sa, 0.5)
         db = dir_prior_map.get(sb, 0.5)
         both_inh = da * db
+        both_act = (1.0 - da) * (1.0 - db)
         inh_x_act = da * (1.0 - db) + (1.0 - da) * db
         dir_diff = abs(da - db)
+        opp_x_epi_imm = inh_x_act * epi_x_imm
+        opp_x_comp_gain = inh_x_act * comp_union_gain
+        bar_act_x_imm_inh = (1.0 - da) * epi_a * db * imm_b + (1.0 - db) * epi_b * da * imm_a
+
+        lfc_a, lfc_b = mget(ga_i, "geo_lfc_primary"), mget(gb_i, "geo_lfc_primary")
+        geo_min_abs_lfc = min(mget(ga_i, "geo_abs_lfc_primary"), mget(gb_i, "geo_abs_lfc_primary"))
+        geo_lfc_prod = lfc_a * lfc_b
+        sm_a_tr, sm_b_tr = mget(ga_i, "intrinsic_sm_score"), mget(gb_i, "intrinsic_sm_score")
+        ab_a_tr, ab_b_tr = mget(ga_i, "intrinsic_ab_score"), mget(gb_i, "intrinsic_ab_score")
+        sm_x_ab_max = max(sm_a_tr * ab_b_tr, ab_a_tr * sm_b_tr)
+        sm_x_ab_sum = sm_a_tr * ab_b_tr + ab_a_tr * sm_b_tr
 
         # 6. Curated signaling-module, target-class, subcellular localization & LLM-axis complementarity
         if ga_i is not None and gb_i is not None:
@@ -1426,7 +1554,7 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
         gpcr_x_nr = gpcr_a * nr_b + gpcr_b * nr_a
 
         feat_row = [
-            # Compact symmetric single-target strength block (11 features, pruned from 36)
+            # Compact symmetric single-target strength block (11)
             min(u_all_a, u_all_b), 0.5 * (u_all_a + u_all_b), abs(u_all_a - u_all_b),
             min(u_gen_a, u_gen_b), 0.5 * (u_gen_a + u_gen_b), abs(u_gen_a - u_gen_b),
             min(u_tr_a, u_tr_b), 0.5 * (u_tr_a + u_tr_b), abs(u_tr_a - u_tr_b),
@@ -1448,6 +1576,13 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
             gpcr_a * gpcr_b, gpcr_x_nr, cyt_a * cyt_b, kin_a * kin_b,
             cyt_x_kin, cyt_x_nr, kin_x_nr, gas_x_gaq,
             llm_same_ax, llm_cross_ax,
+            # Degree-corrected PPI coupling & disease-RWR 2-hop bridging (6)
+            a_norm_1hop, cn_pmi, cn_z, cn_cm_pmi, rwr_bridge_w, rwr_bridge_u,
+            # Information-Content (IC) weighted Reactome specificity (7)
+            pw_ic_cos, pw_ic_jacc, pw_resnik, pw_lin, pw_ic_mean_sh, pw_ov_ic_pen, pw_ic_conv_div,
+            # Direction-compartment & druggability/expression compatibility (9)
+            both_act, opp_x_epi_imm, opp_x_comp_gain, bar_act_x_imm_inh,
+            geo_min_abs_lfc, geo_lfc_prod, rwr_geom, sm_x_ab_max, sm_x_ab_sum,
         ]
         rows.append(feat_row)
 
@@ -1458,22 +1593,72 @@ def _pair_feature_matrix(disease: str, pairs: Sequence[Tuple[str, str]]) -> Tupl
         elif mode == "pathway_only":
             unsup_pair[idx_p] = 0.45 * pw_tfidf_cos + 0.25 * pw_ov_all + 0.20 * conv_div + 0.10 * pw_jacc
         else:
+            # Upgraded degree-corrected, IC-weighted relational synergy prior (zero single-target popularity bias)
+            cn_pmi_pos = min(5.0, max(0.0, cn_cm_pmi)) / 5.0
+            rwr_br_norm = min(3.0, max(0.0, rwr_bridge_w)) / 3.0
+            diff2_norm = min(1.0, max(0.0, diff_2hop * 4.0))
+            a1_norm = min(1.0, max(0.0, a_norm_1hop * 6.0))
             unsup_pair[idx_p] = (
-                0.16 * min(u_all_a, u_all_b)
-                + 0.14 * pw_tfidf_cos
-                + 0.12 * pw_ov_all
-                + 0.10 * max(0.0, pw_svd_cos)
+                0.16 * pw_ic_cos
+                + 0.14 * pw_resnik
+                + 0.12 * pw_lin
+                + 0.10 * pw_ov_ic_pen
+                + 0.08 * max(0.0, pw_svd_cos)
                 + 0.08 * pw_flag_cos
-                + 0.08 * inv_d
-                + 0.08 * max(0.0, ppi_cos)
-                + 0.07 * min(1.0, ra_w_log)
-                + 0.06 * min(1.0, diff_2hop_direct * 4.0)
-                + 0.06 * min(1.0, conv_div)
-                + 0.05 * min(1.0, pw_bridge * 3.0)
+                + 0.08 * a1_norm
+                + 0.08 * diff2_norm
+                + 0.08 * cn_pmi_pos
+                + 0.08 * rwr_br_norm
             )
 
     X = np.nan_to_num(np.asarray(rows, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
     return X, unsup_pair
+
+
+def _compute_pair_hub_weights(
+    train_pairs: Sequence[Tuple[str, str]], y_train: np.ndarray, alpha: float = 0.40
+) -> Optional[np.ndarray]:
+    """Inverse-node-frequency positive weighting fit strictly on train_pair_labels to debias hub stars."""
+    if alpha <= 0.0:
+        return None
+    pos_cnt: Counter = Counter()
+    for (a, b), y in zip(train_pairs, y_train):
+        if y == 1:
+            pos_cnt[str(a)] += 1
+            pos_cnt[str(b)] += 1
+    sw = np.ones(len(y_train), dtype=np.float64)
+    pos_w: List[float] = []
+    pos_idx: List[int] = []
+    for i, ((a, b), y) in enumerate(zip(train_pairs, y_train)):
+        if y == 1:
+            ca = max(pos_cnt[str(a)], 1)
+            cb = max(pos_cnt[str(b)], 1)
+            pos_w.append(float((ca * cb) ** (-alpha)))
+            pos_idx.append(i)
+    if pos_w:
+        mean_pw = float(np.mean(pos_w))
+        if mean_pw > 1e-12:
+            for idx, w in zip(pos_idx, pos_w):
+                sw[idx] = w / mean_pw
+    return sw
+
+
+def _calib_class_midpoint(
+    s_tr: np.ndarray, y_tr: np.ndarray, s_te: np.ndarray, soft_bound: float = 0.0
+) -> np.ndarray:
+    """Strictly inductive, prevalence-invariant class-midpoint standardization fit on training pairs only."""
+    neg = s_tr[y_tr == 0]
+    pos = s_tr[y_tr == 1]
+    if len(neg) == 0 or len(pos) == 0:
+        return np.zeros_like(s_te, dtype=np.float64)
+    mu0 = float(np.mean(neg))
+    mu1 = float(np.mean(pos))
+    sd0 = float(np.std(neg))
+    sep = max(0.5 * (mu1 - mu0), sd0, 1e-6)
+    z = (s_te - 0.5 * (mu0 + mu1)) / sep
+    if soft_bound > 0.0:
+        z = soft_bound * np.tanh(z / soft_bound)
+    return np.nan_to_num(z, nan=0.0, posinf=0.0, neginf=0.0)
 
 
 def score_target_pairs(
@@ -1492,63 +1677,90 @@ def score_target_pairs(
     if not train_pair_labels or len(set(train_pair_labels.values())) < 2:
         return {p: float(s) for p, s in zip(test_pairs, unsup_test)}
 
-    train_pairs = sorted(train_pair_labels.keys())
+    train_pairs = sorted(
+        train_pair_labels.keys(),
+        key=lambda p: (min(str(p[0]), str(p[1])), max(str(p[0]), str(p[1])), str(p[0]), str(p[1])),
+    )
     y_train = np.array([int(train_pair_labels[p]) for p in train_pairs], dtype=int)
-    if np.sum(y_train == 1) < 3 or np.sum(y_train == 0) < 3:
-        return {p: float(s) for p, s in zip(test_pairs, unsup_test)}
+    if np.sum(y_train == 1) < 2 or np.sum(y_train == 0) < 2:
+        _, unsup_train_fb = _pair_feature_matrix(dis, train_pairs)
+        z_fb = _calib_class_midpoint(unsup_train_fb, y_train, unsup_test)
+        return {p: float(s) for p, s in zip(test_pairs, z_fb)}
 
     X_train, unsup_train = _pair_feature_matrix(dis, train_pairs)
     X_train_ext = np.column_stack([X_train, unsup_train])
     X_test_ext = np.column_stack([X_test, unsup_test])
     Xt_tr, Xt_te = _clip_and_scale(X_train_ext, X_test_ext)
 
-    min_leaf_tree = min(6, max(1, len(y_train) // 4))
-    min_leaf_hgb = min(10, max(2, len(y_train) // 3))
-
-    lr = LogisticRegression(C=0.06, max_iter=800, random_state=42)
-    lr.fit(Xt_tr, y_train)
-    p_lr = lr.predict_proba(Xt_te)[:, 1]
-
-    et = ExtraTreesClassifier(
-        n_estimators=260,
-        max_depth=5,
-        min_samples_leaf=min_leaf_tree,
-        max_features="sqrt",
-        random_state=42,
-        n_jobs=1,
-    )
-    et.fit(X_train_ext, y_train)
-    p_et = et.predict_proba(X_test_ext)[:, 1]
-
-    hgb = HistGradientBoostingClassifier(
-        max_iter=90,
-        learning_rate=0.04,
-        max_depth=3,
-        max_leaf_nodes=6,
-        min_samples_leaf=min_leaf_hgb,
-        l2_regularization=12.0,
-        max_features=0.55,
-        random_state=42,
-    )
-    hgb.fit(X_train_ext, y_train)
-    p_hgb = hgb.predict_proba(X_test_ext)[:, 1]
-
-    if str(ACTIVE_CONFIG.get("pair_model", "ensemble_v5")) == "ensemble_v1":
-        scores = 0.40 * p_lr + 0.35 * p_et + 0.25 * p_hgb
+    pair_kind = str(ACTIVE_CONFIG.get("pair_model", "ensemble_v6"))
+    if pair_kind in ("ensemble_v1", "ensemble_v5"):
+        min_leaf_tree = min(6, max(1, len(y_train) // 4))
+        min_leaf_hgb = min(10, max(2, len(y_train) // 3))
+        lr = LogisticRegression(C=0.06, max_iter=800, random_state=42)
+        lr.fit(Xt_tr, y_train)
+        p_lr = lr.predict_proba(Xt_te)[:, 1]
+        et = ExtraTreesClassifier(
+            n_estimators=260, max_depth=5, min_samples_leaf=min_leaf_tree,
+            max_features="sqrt", random_state=42, n_jobs=1,
+        )
+        et.fit(X_train_ext, y_train)
+        p_et = et.predict_proba(X_test_ext)[:, 1]
+        hgb = HistGradientBoostingClassifier(
+            max_iter=90, learning_rate=0.04, max_depth=3, max_leaf_nodes=6,
+            min_samples_leaf=min_leaf_hgb, l2_regularization=12.0, max_features=0.55, random_state=42,
+        )
+        hgb.fit(X_train_ext, y_train)
+        p_hgb = hgb.predict_proba(X_test_ext)[:, 1]
+        if pair_kind == "ensemble_v1":
+            scores = 0.40 * p_lr + 0.35 * p_et + 0.25 * p_hgb
+            return {p: float(s) for p, s in zip(test_pairs, scores)}
+        rf = RandomForestClassifier(
+            n_estimators=220, max_depth=5, min_samples_leaf=min_leaf_tree,
+            max_features="sqrt", random_state=42, n_jobs=1,
+        )
+        rf.fit(X_train_ext, y_train)
+        p_rf = rf.predict_proba(X_test_ext)[:, 1]
+        p_ens = 0.40 * p_lr + 0.25 * p_et + 0.20 * p_rf + 0.15 * p_hgb
+        scores = 0.94 * p_ens + 0.06 * unsup_test
         return {p: float(s) for p, s in zip(test_pairs, scores)}
 
-    rf = RandomForestClassifier(
-        n_estimators=220,
-        max_depth=5,
-        min_samples_leaf=min_leaf_tree,
+    # Production ensemble_v6: hub-debiased multi-scale smooth RBF + bounded L2-LR + conservative ET
+    # combined via prevalence-invariant inductive class-midpoint standardized decision/log-odds space.
+    sw = _compute_pair_hub_weights(train_pairs, y_train, alpha=0.40)
+    n_tr, n_feat = Xt_tr.shape
+
+    svc1 = SVC(kernel="rbf", C=2.0, gamma=0.50 / max(n_feat, 1))
+    svc1.fit(Xt_tr, y_train, sample_weight=sw)
+    z_svc1 = _calib_class_midpoint(svc1.decision_function(Xt_tr), y_train, svc1.decision_function(Xt_te))
+
+    svc2 = SVC(kernel="rbf", C=2.0, gamma=0.35 / max(n_feat, 1))
+    svc2.fit(Xt_tr, y_train, sample_weight=sw)
+    z_svc2 = _calib_class_midpoint(svc2.decision_function(Xt_tr), y_train, svc2.decision_function(Xt_te))
+
+    lr = LogisticRegression(C=0.05, max_iter=800, random_state=42)
+    lr.fit(Xt_tr, y_train, sample_weight=sw)
+    z_lr = _calib_class_midpoint(
+        lr.decision_function(Xt_tr), y_train, lr.decision_function(Xt_te), soft_bound=3.0
+    )
+
+    min_leaf_et = min(10, max(1, n_tr // 4))
+    et = ExtraTreesClassifier(
+        n_estimators=240,
+        max_depth=4,
+        min_samples_leaf=min_leaf_et,
         max_features="sqrt",
         random_state=42,
         n_jobs=1,
     )
-    rf.fit(X_train_ext, y_train)
-    p_rf = rf.predict_proba(X_test_ext)[:, 1]
+    et.fit(X_train_ext, y_train, sample_weight=sw)
+    z_et = _calib_class_midpoint(
+        _safe_logit(et.predict_proba(X_train_ext)[:, 1]),
+        y_train,
+        _safe_logit(et.predict_proba(X_test_ext)[:, 1]),
+    )
 
-    # Calibrated small-sample probability-space ensemble + light residual weight on relational unsup_pair
-    p_ens = 0.40 * p_lr + 0.25 * p_et + 0.20 * p_rf + 0.15 * p_hgb
-    scores = 0.94 * p_ens + 0.06 * unsup_test
+    z_unsup = _calib_class_midpoint(unsup_train, y_train, unsup_test)
+    s_ens = 0.50 * z_svc1 + 0.30 * z_svc2 + 0.10 * z_lr + 0.10 * z_et
+    scores = 0.94 * s_ens + 0.06 * z_unsup
+    scores = np.nan_to_num(scores, nan=0.0, posinf=0.0, neginf=0.0)
     return {p: float(s) for p, s in zip(test_pairs, scores)}

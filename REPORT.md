@@ -224,3 +224,37 @@ For immediate human experimental follow-up, we recommend a **two-stage wet-lab c
 5. Tan, Q. et al. `DANDELIONdev2`: Stage 1 GBAT & Stage 2 DACT/M-DACT mediation package (`https://github.com/hmutanqilong/DANDELIONdev2`).
 6. Open Targets Platform v4 (`MONDO_0004979`, `MONDO_0004980`); Human Protein Atlas v24; STRING v12.0; Reactome; NCBI GEO (`GSE158752`, `GSE67472`, `GSE121212`, `GSE157194`); ClinicalTrials.gov v2.
 7. Programmatically verified Europe PMC target literature records (99/99 unique gene-disease entries with verified PMIDs and DOIs): [`datasets/literature/europepmc_verified_citations.json`](datasets/literature/europepmc_verified_citations.json) and [`results/prospective_dossiers.md`](results/prospective_dossiers.md).
+
+---
+
+## Addendum: `score_target_pairs` (`ensemble_v6`) Degree-Corrected Relational & Smooth-RBF Upgrade
+
+To directly address top-rank false positives on hard degree/clinical-pool negative target pairs—particularly for Atopic Dermatitis's small-sample (~43 positive pairs/fold) regime—while maintaining **exact zero regression** on `score_targets` (in-disease and zero-shot transfer) and `predict_modulation_direction`, we performed a tightly scoped upgrade strictly to `_load_pair_cache`, `_pair_feature_matrix`, and `score_target_pairs` in `src/prioritizer.py` (leaving `score_targets`, `_score_targets_transfer`, `predict_modulation_direction`, and all precomputed feature files untouched).
+
+### Methodological Upgrades
+1. **Expanded Hard-Negative Stress Tests (`src/local_eval.py`)**: Added `hard_clin20x` (20:1 degree-matched clinical-target negatives, stratified and target-disjoint) and a multi-seed (5-seed) per-disease target-disjoint evaluation suite (`evaluate_synergy_only`) to prevent overfitting to the saturated `easy_univ_5x` benchmark or single-split TD variance.
+2. **22 Vectorized On-the-Fly Relational & Compatibility Features (zero `.npz` rebuild, `<0.1s` cache precomputation)**:
+   - *Degree-corrected PPI & disease-RWR bridging (6)*: symmetric normalized 1-hop adjacency (`A_norm[ia, ib]`), configuration-model shared-neighbor PMI and z-score (`E = deg_a * deg_b / 2M` and full 2-hop configuration-model PMI), and weighted/unweighted disease-RWR 2-hop bridge specificity (`rwr_d(u) / deg(u)`).
+   - *Information-Content (IC) weighted Reactome specificity (7)*: `ic_p = -log(|p| / N)` cosine, IC-weighted Jaccard, Resnik max shared IC, Lin IC similarity, mean shared IC, IC-penalized Szymkiewicz–Simpson overlap, and IC convergence-divergence.
+   - *Unsupervised direction & druggability/expression compatibility (9)*: `p_both_activate`, opposite-direction × dual-compartment interactions (`opp_x_epi_imm`, `opp_x_comp_gain`, `bar_act_x_imm_inh`), symmetric GEO `min(|lfc|)` & `lfc_a * lfc_b`, geometric mean disease RWR, and small-molecule × antibody complementarity (`max`/`sum`).
+   - *Upgraded relational unsupervised prior (`unsup_pair_v2`)*: removes single-target popularity (`min(u_all)`) in favor of IC-weighted Reactome specificity, degree-corrected 1-hop/2-hop PPI coupling, shared-neighbor PMI, and disease-RWR bridging.
+3. **Hub-Star Debiasing & Multi-Scale Smooth-RBF Standardized-Logit Ensemble (`ensemble_v6`)**:
+   - Inverse-node-frequency positive weighting `w(a, b) = (c_+(a) * c_+(b))^{-0.40}` (fit strictly on `train_pair_labels`, normalized to mean positive weight 1.0).
+   - `StandardScaler + clip(-6, 6)` (which outperformed `QuantileTransformer` and `PowerTransformer` by `+0.024` composite AUPRC by preserving zero-sparsity of graph indicators) feeding two smooth RBF-kernel learners (`SVC(C=2.0, gamma=0.50/d)` weight `0.50` and `SVC(C=2.0, gamma=0.35/d)` weight `0.30`), soft-bounded L2 `LogisticRegression(C=0.05)` (weight `0.10`, `3 * tanh(z/3)`), and conservative shallow `ExtraTreesClassifier(max_depth=4, min_samples_leaf=min(10, max(1, n//4)))` (weight `0.10`).
+   - **Prevalence-invariant inductive class-midpoint standardization**: `(s - 0.5*(mu0 + mu1)) / max(0.5*(mu1 - mu0), sd0, 1e-6)` fit strictly on training pairs, blended `0.94 * s_ens + 0.06 * z_unsup_v2` (eliminating cross-fold threshold drift caused by pooled training-fold z-scoring).
+
+### Verified Slurm Results (`dsi-slurm-artifacts/` jobs `2360805`, `2360863`, `2360875`, `2360881`, `2360891`, `2360921`)
+| Benchmark (AUPRC) | Baseline (`ensemble_v5`, Job `2360805`) | Upgraded (`ensemble_v6`, Job `2360921`) | Delta |
+|---|---|---|---|
+| `hard_composite_td5` (Mean: Asthma / AD) | `0.7735` (`0.7785` / `0.7685`) | **`0.8270`** (`0.8223` / `0.8317`) | **`+0.0535`** (`+0.0439` / **`+0.0632`**) |
+| `hard_composite_1seed` (Mean: Asthma / AD) | `0.7605` (`0.7643` / `0.7567`) | **`0.8077`** (`0.8023` / `0.8130`) | **`+0.0472`** (`+0.0380` / **`+0.0563`**) |
+| `hard_clin20x_td5` (Mean: Asthma / AD) | `0.5338` (`0.6175` / `0.4500`) | **`0.6221`** (`0.6823` / `0.5620`) | **`+0.0884`** (`+0.0648` / **`+0.1119`**) |
+| `hard_clin10x_td5` (Mean: Asthma / AD) | `0.6649` (`0.6817` / `0.6481`) | **`0.7453`** (`0.7474` / `0.7432`) | **`+0.0804`** (`+0.0657` / **`+0.0951`**) |
+| `hard_pool10x_td5` (Mean: Asthma / AD) | `0.8524` (`0.8095` / `0.8953`) | **`0.8735`** (`0.8356` / `0.9115`) | **`+0.0211`** (`+0.0261` / `+0.0162`) |
+| `hard_clin20x_strat` (Mean: Asthma / AD) | `0.8124` (`0.8330` / `0.7919`) | **`0.8907`** (`0.8672` / `0.9142`) | **`+0.0783`** (`+0.0342` / **`+0.1224`**) |
+| `hard_clin10x_strat` (Mean: Asthma / AD) | `0.8746` (`0.8568` / `0.8924`) | **`0.9332`** (`0.8934` / `0.9729`) | **`+0.0586`** (`+0.0367` / **`+0.0806`**) |
+| `easy_univ_5x_strat` (Mean) | `0.9759` | **`0.9763`** | `+0.0005` |
+
+- **Zero-regression audit (Job `2360921`)**: Bit-for-bit identical (`delta = 0.000e+00`) across `asthma_target_auprc` (`0.590370`), `ad_target_auprc` (`0.507973`), all 9 zero-shot transfer regimes (`cross_disease_transfer_auprc = 0.185225`, `transfer_all_9regimes_mean_auprc = 0.161199`), `modulation_direction_balanced_accuracy` (`0.864845`), and `dpg_positive_control_mean_percentile` (`0.683355`).
+- **Protocol & speed invariants (Job `2360921`)**: `results/protocol_verification.json` = `ALL_CHECKS_PASSED`; exact pair-order invariance (`|diff| = 0.000e+00`); exact batch-independence (`|diff| = 0.000e+00`); steady-state single-fold timing `0.925s` (Asthma, 1,663 train pairs) and `0.567s` (AD, 907 train pairs) — ~42% faster than `ensemble_v5`.
+

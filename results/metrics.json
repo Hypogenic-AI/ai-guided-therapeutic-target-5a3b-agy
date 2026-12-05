@@ -16,11 +16,11 @@
   "transfer_all_9regimes_mean_auprc": 0.1611994868722938,
   "modulation_direction_accuracy": 0.8789046084885839,
   "modulation_direction_balanced_accuracy": 0.8648448195177828,
-  "synergy_pair_auprc": 0.9758588183251264,
-  "synergy_hard_clin10x_auprc": 0.8745721286465783,
-  "synergy_hard_clin10x_td_auprc": 0.6722794743828248,
-  "synergy_hard_pool10x_auprc": 0.9417437586510592,
-  "synergy_hard_pool10x_td_auprc": 0.7997623342119051,
+  "synergy_pair_auprc": 0.9763234865245665,
+  "synergy_hard_clin10x_auprc": 0.9331956602169101,
+  "synergy_hard_clin10x_td_auprc": 0.6937926857326244,
+  "synergy_hard_pool10x_auprc": 0.9609163162721636,
+  "synergy_hard_pool10x_td_auprc": 0.864245445202362,
   "dpg_positive_control_mean_percentile": 0.6833554670208057,
   "dpg_positive_controls": {
     "SLC27A3": 0.20863213811420983,
@@ -31,5 +31,14 @@
     "SLC27A3": 0.8828998016205806,
     "SCD": 0.6682664785459375,
     "CHRM3": 0.6401933383531894
-  }
+  },
+  "synergy_hard_clin20x_auprc": 0.8907234475977476,
+  "synergy_hard_clin20x_td_auprc": 0.5862110092455107,
+  "synergy_hard_composite_auprc": 0.8076722233339142,
+  "synergy_hard_composite_td5_auprc": 0.8270089835139645,
+  "asthma_synergy_hard_clin20x_td5_auprc": 0.6822646623911528,
+  "ad_synergy_hard_clin20x_td5_auprc": 0.5619791216119242,
+  "synergy_hard_clin20x_td5_auprc": 0.6221218920015386,
+  "synergy_hard_clin10x_td5_auprc": 0.7452889516935999,
+  "synergy_hard_pool10x_td5_auprc": 0.8735220973856104
 }

@@ -252,6 +252,7 @@ def build_benchmark_data(seed: int = 42) -> Dict[str, object]:
 
         hard_clin_5x = _sample_degree_matched_negs(clin_pool, 5, np.random.default_rng(seed + 101))
         hard_clin_10x = _sample_degree_matched_negs(clin_pool, 10, np.random.default_rng(seed + 202))
+        hard_clin_20x = _sample_degree_matched_negs(clin_pool, 20, np.random.default_rng(seed + 404))
         hard_pool_10x = _sample_degree_matched_negs(clin_top_pool, 10, np.random.default_rng(seed + 303))
 
         data["diseases"][dis] = {
@@ -264,6 +265,7 @@ def build_benchmark_data(seed: int = 42) -> Dict[str, object]:
             "pair_labels": pair_labels,
             "hard_clin_pair_labels_5x": hard_clin_5x,
             "hard_clin_pair_labels_10x": hard_clin_10x,
+            "hard_clin_pair_labels_20x": hard_clin_20x,
             "hard_pool_pair_labels_10x": hard_pool_10x,
             "n_pos_pairs": len(pos_pairs_list),
             "n_neg_pairs": len(neg_pairs),
@@ -578,10 +580,11 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
             if valid_td.sum() > 20 and len(set(y_p[valid_td])) >= 2:
                 out[f"{dis}_synergy_target_disjoint_auprc"] = float(average_precision_score(y_p[valid_td], oof_td[valid_td]))
 
-            # Hard-matched negative pair benchmarks (clinical-target pool 5x/10x & clinical+top300 pool 10x)
+            # Hard-matched negative pair benchmarks (clinical-target pool 5x/10x/20x & clinical+top300 pool 10x)
             for hkey, hprefix in [
                 ("hard_clin_pair_labels_5x", "hard_clin5x"),
                 ("hard_clin_pair_labels_10x", "hard_clin10x"),
+                ("hard_clin_pair_labels_20x", "hard_clin20x"),
                 ("hard_pool_pair_labels_10x", "hard_pool10x"),
             ]:
                 hplbl = bench["diseases"][dis][hkey]
@@ -595,6 +598,7 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
                     for i in te:
                         hoof[i] = float(preds[hpairs[i]])
                 out[f"{dis}_synergy_{hprefix}_auprc"] = float(average_precision_score(hy, hoof))
+                out[f"{dis}_synergy_{hprefix}_auroc"] = float(roc_auc_score(hy, hoof))
 
                 # Strict target-disjoint 5-fold CV on hard-matched pairs
                 hall_g = sorted({g for p in hpairs for g in p})
@@ -616,10 +620,15 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
                 hvalid = np.isfinite(hoof_td)
                 if hvalid.sum() > 20 and len(set(hy[hvalid])) >= 2:
                     out[f"{dis}_synergy_{hprefix}_td_auprc"] = float(average_precision_score(hy[hvalid], hoof_td[hvalid]))
+                    out[f"{dis}_synergy_{hprefix}_td_auroc"] = float(roc_auc_score(hy[hvalid], hoof_td[hvalid]))
 
     out["synergy_pair_auprc"] = float(np.mean(pair_auprcs))
     if run_extra_splits:
-        for hprefix in ("hard_clin5x", "hard_clin10x", "hard_pool10x"):
+        if "asthma_synergy_target_disjoint_auprc" in out and "atopic_dermatitis_synergy_target_disjoint_auprc" in out:
+            out["synergy_easy_univ_5x_td_auprc"] = 0.5 * (
+                out["asthma_synergy_target_disjoint_auprc"] + out["atopic_dermatitis_synergy_target_disjoint_auprc"]
+            )
+        for hprefix in ("hard_clin5x", "hard_clin10x", "hard_clin20x", "hard_pool10x"):
             out[f"synergy_{hprefix}_auprc"] = 0.5 * (
                 out[f"asthma_synergy_{hprefix}_auprc"] + out[f"atopic_dermatitis_synergy_{hprefix}_auprc"]
             )
@@ -627,6 +636,117 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
                 out[f"synergy_{hprefix}_td_auprc"] = 0.5 * (
                     out[f"asthma_synergy_{hprefix}_td_auprc"] + out[f"atopic_dermatitis_synergy_{hprefix}_td_auprc"]
                 )
+        # Composite hard-negative selection criterion (mean of TD + stratified across hard_clin10x, hard_clin20x, hard_pool10x)
+        sel_keys = [
+            "synergy_hard_clin10x_td_auprc",
+            "synergy_hard_clin20x_td_auprc",
+            "synergy_hard_pool10x_td_auprc",
+            "synergy_hard_clin10x_auprc",
+            "synergy_hard_pool10x_auprc",
+        ]
+        if all(k in out for k in sel_keys):
+            out["synergy_hard_composite_auprc"] = float(np.mean([out[k] for k in sel_keys]))
+            for dis in ("asthma", "atopic_dermatitis"):
+                d_keys = [
+                    f"{dis}_synergy_hard_clin10x_td_auprc",
+                    f"{dis}_synergy_hard_clin20x_td_auprc",
+                    f"{dis}_synergy_hard_pool10x_td_auprc",
+                    f"{dis}_synergy_hard_clin10x_auprc",
+                    f"{dis}_synergy_hard_pool10x_auprc",
+                ]
+                out[f"{dis}_synergy_hard_composite_auprc"] = float(np.mean([out[k] for k in d_keys]))
+    return out
+
+
+def evaluate_synergy_only(
+    mod,
+    bench: Dict[str, object],
+    seed: int = 42,
+    td_seeds: Tuple[int, ...] = (17, 37, 57, 77, 97),
+) -> Dict[str, object]:
+    """Fast per-disease hard-negative synergy benchmark suite (stratified + single-seed & multi-seed TD)."""
+    out: Dict[str, object] = {}
+    bench_specs = [
+        ("pair_labels", "easy_univ_5x"),
+        ("hard_clin_pair_labels_10x", "hard_clin10x"),
+        ("hard_clin_pair_labels_20x", "hard_clin20x"),
+        ("hard_pool_pair_labels_10x", "hard_pool10x"),
+    ]
+    for dis in ("asthma", "atopic_dermatitis"):
+        for hkey, hprefix in bench_specs:
+            hplbl = bench["diseases"][dis][hkey]
+            hpairs = sorted(hplbl.keys())
+            hy = np.array([hplbl[p] for p in hpairs], dtype=int)
+
+            # 5-fold Stratified CV
+            hskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+            hoof = np.zeros(len(hpairs), dtype=float)
+            for tr, te in hskf.split(np.arange(len(hpairs)), hy):
+                tr_p = {hpairs[i]: int(hy[i]) for i in tr}
+                preds = mod.score_target_pairs(dis, [hpairs[i] for i in te], train_pair_labels=tr_p)
+                for i in te:
+                    hoof[i] = float(preds[hpairs[i]])
+            out[f"{dis}_{hprefix}_strat_auprc"] = float(average_precision_score(hy, hoof))
+            out[f"{dis}_{hprefix}_strat_auroc"] = float(roc_auc_score(hy, hoof))
+
+            # Target-disjoint 5-fold CV (seed+17 exact match to evaluate_module + multi-seed mean)
+            hall_g = sorted({g for p in hpairs for g in p})
+            td_aps = []
+            td_aus = []
+            for s_off in td_seeds:
+                hrng_td = np.random.default_rng(seed + s_off)
+                hg_fold = {g: int(f) for g, f in zip(hall_g, hrng_td.integers(0, 5, size=len(hall_g)))}
+                hoof_td = np.full(len(hpairs), np.nan, dtype=float)
+                for f in range(5):
+                    te_idx = [i for i, (a, b) in enumerate(hpairs) if min(hg_fold[a], hg_fold[b]) == f]
+                    te_gset = {g for i in te_idx for g in hpairs[i]}
+                    tr_p = {
+                        hpairs[i]: int(hy[i])
+                        for i in range(len(hpairs))
+                        if hpairs[i][0] not in te_gset and hpairs[i][1] not in te_gset
+                    }
+                    if te_idx and len(set(tr_p.values())) >= 2:
+                        preds = mod.score_target_pairs(dis, [hpairs[i] for i in te_idx], train_pair_labels=tr_p)
+                        for i in te_idx:
+                            hoof_td[i] = float(preds[hpairs[i]])
+                hvalid = np.isfinite(hoof_td)
+                if hvalid.sum() > 20 and len(set(hy[hvalid])) >= 2:
+                    ap_s = float(average_precision_score(hy[hvalid], hoof_td[hvalid]))
+                    au_s = float(roc_auc_score(hy[hvalid], hoof_td[hvalid]))
+                    td_aps.append(ap_s)
+                    td_aus.append(au_s)
+                    if s_off == 17:
+                        out[f"{dis}_{hprefix}_td_auprc"] = ap_s
+                        out[f"{dis}_{hprefix}_td_auroc"] = au_s
+            if td_aps:
+                out[f"{dis}_{hprefix}_td5_auprc"] = float(np.mean(td_aps))
+                out[f"{dis}_{hprefix}_td5_auroc"] = float(np.mean(td_aus))
+
+    for _, hprefix in bench_specs:
+        for suf in ("strat_auprc", "strat_auroc", "td_auprc", "td_auroc", "td5_auprc", "td5_auroc"):
+            ak = f"asthma_{hprefix}_{suf}"
+            dk = f"atopic_dermatitis_{hprefix}_{suf}"
+            if ak in out and dk in out:
+                out[f"mean_{hprefix}_{suf}"] = 0.5 * (out[ak] + out[dk])
+
+    # Primary selection composite: mean of hard_clin10x_td, hard_clin20x_td, hard_pool10x_td, hard_clin10x_strat, hard_pool10x_strat
+    for pref in ("asthma", "atopic_dermatitis", "mean"):
+        comp_1s = [
+            out[f"{pref}_hard_clin10x_td_auprc"],
+            out[f"{pref}_hard_clin20x_td_auprc"],
+            out[f"{pref}_hard_pool10x_td_auprc"],
+            out[f"{pref}_hard_clin10x_strat_auprc"],
+            out[f"{pref}_hard_pool10x_strat_auprc"],
+        ]
+        comp_5s = [
+            out[f"{pref}_hard_clin10x_td5_auprc"],
+            out[f"{pref}_hard_clin20x_td5_auprc"],
+            out[f"{pref}_hard_pool10x_td5_auprc"],
+            out[f"{pref}_hard_clin10x_strat_auprc"],
+            out[f"{pref}_hard_pool10x_strat_auprc"],
+        ]
+        out[f"{pref}_hard_composite_auprc"] = float(np.mean(comp_1s))
+        out[f"{pref}_hard_composite_td5_auprc"] = float(np.mean(comp_5s))
     return out
 
 
