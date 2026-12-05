@@ -203,6 +203,57 @@ def build_benchmark_data(seed: int = 42) -> Dict[str, object]:
         for p in sorted(neg_pairs):
             pair_labels[p] = 0
 
+        # Build hard-matched negative pairs from:
+        #   (1) Clinical-target pool (pos_genes, degree-matched) at 5:1 and 10:1
+        #   (2) Clinical + top-300 non-clinical associated pool (degree-matched) at 10:1
+        def _sample_degree_matched_negs(pool_genes: List[str], ratio: int, local_rng: np.random.Generator) -> Dict[Tuple[str, str], int]:
+            p_deg = feat.loc[pool_genes, "ppi_deg400_log"].to_numpy()
+            dq = np.quantile(p_deg, [0.33, 0.67]) if len(p_deg) >= 6 else np.array([0.0, 1.0])
+
+            def dbucket(g: str) -> int:
+                return int(np.searchsorted(dq, float(feat.loc[g, "ppi_deg400_log"])))
+
+            dbuckets: Dict[int, List[str]] = {}
+            for g in pool_genes:
+                dbuckets.setdefault(dbucket(g), []).append(g)
+
+            hard_negs = set()
+            n_target = ratio * len(pos_pairs_list)
+            att = 0
+            while len(hard_negs) < n_target and att < n_target * 40:
+                att += 1
+                pa, pb = pos_pairs_list[int(local_rng.integers(0, len(pos_pairs_list)))]
+                ba, bb = dbucket(pa), dbucket(pb)
+                la = dbuckets.get(ba, pool_genes)
+                lb = dbuckets.get(bb, pool_genes)
+                ga = la[int(local_rng.integers(0, len(la)))]
+                gb = lb[int(local_rng.integers(0, len(lb)))]
+                if ga == gb:
+                    continue
+                pair = tuple(sorted((ga, gb)))
+                if pair not in pos_pairs and pair not in hard_negs:
+                    hard_negs.add(pair)
+            out_lbl = {p: 1 for p in pos_pairs_list}
+            for p in sorted(hard_negs):
+                out_lbl[p] = 0
+            return out_lbl
+
+        clin_pool = sorted(pos_genes)
+        # Top-300 non-clinical associated targets by simple multi-omic evidence rank + clinical targets
+        u_df = feat.loc[universe]
+        ev_score = (
+            u_df["own_genetic_sum"].rank(pct=True)
+            + u_df["rwr_genetic_log"].rank(pct=True)
+            + u_df["intrinsic_any_tract_score"].rank(pct=True)
+            + u_df["ds_europepmc"].rank(pct=True)
+        )
+        top_assoc = list(ev_score.sort_values(ascending=False).head(300).index)
+        clin_top_pool = sorted(set(clin_pool) | set(top_assoc))
+
+        hard_clin_5x = _sample_degree_matched_negs(clin_pool, 5, np.random.default_rng(seed + 101))
+        hard_clin_10x = _sample_degree_matched_negs(clin_pool, 10, np.random.default_rng(seed + 202))
+        hard_pool_10x = _sample_degree_matched_negs(clin_top_pool, 10, np.random.default_rng(seed + 303))
+
         data["diseases"][dis] = {
             "universe": universe,
             "labels": labels,
@@ -211,10 +262,14 @@ def build_benchmark_data(seed: int = 42) -> Dict[str, object]:
             "chroms": chroms,
             "dir_labels": dir_labels,
             "pair_labels": pair_labels,
+            "hard_clin_pair_labels_5x": hard_clin_5x,
+            "hard_clin_pair_labels_10x": hard_clin_10x,
+            "hard_pool_pair_labels_10x": hard_pool_10x,
             "n_pos_pairs": len(pos_pairs_list),
             "n_neg_pairs": len(neg_pairs),
         }
 
+    data["all_genome_genes"] = sorted(set(feat_a.index) & set(feat_ad.index))
     return data
 
 
@@ -353,13 +408,18 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
 
     # 2. Zero-shot Cross-Disease Transfer (strictly non-overlapping targets!)
     overlap_pos = bench["diseases"]["asthma"]["pos_genes"] & bench["diseases"]["atopic_dermatitis"]["pos_genes"]
+    union_universe = sorted(
+        set(bench["diseases"]["asthma"]["universe"]) | set(bench["diseases"]["atopic_dermatitis"]["universe"])
+    )
     xfer_auprcs = []
+    xfer_union_auprcs = []
     for src, tgt in [("asthma", "atopic_dermatitis"), ("atopic_dermatitis", "asthma")]:
         src_info = bench["diseases"][src]
         tgt_info = bench["diseases"][tgt]
-        # Train on source disease (excluding any target-only genes not needed, keep all src labels)
+        src_only_pos = src_info["pos_genes"] - overlap_pos
+        # Train on source disease
         tr_lbl = dict(src_info["labels"])
-        # Evaluate ONLY on target genes that are NOT positive in source disease (strict zero-shot non-overlapping!)
+        # (a) Standard target-universe transfer (strict zero-shot non-overlapping)
         te_genes = [g for g in tgt_info["universe"] if g not in overlap_pos]
         y_te = np.array([tgt_info["labels"][g] for g in te_genes], dtype=int)
         preds = mod.score_targets(tgt, te_genes, train_labels=tr_lbl, source_disease=src)
@@ -370,7 +430,23 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
         out[f"transfer_{src}_to_{tgt}_auroc"] = au
         out["oof"][f"transfer_{src}_to_{tgt}"] = (y_te, s_te)
         xfer_auprcs.append(ap)
+
+        # (b) Union-universe hard-negative transfer: includes ALL source-only clinical targets as hard negatives
+        te_union = [g for g in union_universe if g not in overlap_pos]
+        y_union = np.array([1 if g in tgt_info["pos_genes"] else 0 for g in te_union], dtype=int)
+        preds_u = mod.score_targets(tgt, te_union, train_labels=tr_lbl, source_disease=src)
+        s_union = np.array([preds_u[g] for g in te_union], dtype=float)
+        ap_u = float(average_precision_score(y_union, s_union))
+        au_u = float(roc_auc_score(y_union, s_union))
+        top50_idx = np.argsort(s_union)[::-1][:50]
+        src_only_fp50 = float(np.mean([te_union[i] in src_only_pos for i in top50_idx]))
+        out[f"transfer_union_{src}_to_{tgt}_auprc"] = ap_u
+        out[f"transfer_union_{src}_to_{tgt}_auroc"] = au_u
+        out[f"transfer_union_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
+        out["oof"][f"transfer_union_{src}_to_{tgt}"] = (y_union, s_union)
+        xfer_union_auprcs.append(ap_u)
     out["cross_disease_transfer_auprc"] = float(np.mean(xfer_auprcs))
+    out["cross_disease_transfer_union_auprc"] = float(np.mean(xfer_union_auprcs))
 
     # 3. Modulation Direction 5-fold Stratified CV (Balanced Accuracy at threshold 0.5!)
     dir_baccs = []
@@ -451,7 +527,55 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
             if valid_td.sum() > 20 and len(set(y_p[valid_td])) >= 2:
                 out[f"{dis}_synergy_target_disjoint_auprc"] = float(average_precision_score(y_p[valid_td], oof_td[valid_td]))
 
+            # Hard-matched negative pair benchmarks (clinical-target pool 5x/10x & clinical+top300 pool 10x)
+            for hkey, hprefix in [
+                ("hard_clin_pair_labels_5x", "hard_clin5x"),
+                ("hard_clin_pair_labels_10x", "hard_clin10x"),
+                ("hard_pool_pair_labels_10x", "hard_pool10x"),
+            ]:
+                hplbl = bench["diseases"][dis][hkey]
+                hpairs = sorted(hplbl.keys())
+                hy = np.array([hplbl[p] for p in hpairs], dtype=int)
+                hskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+                hoof = np.zeros(len(hpairs), dtype=float)
+                for tr, te in hskf.split(np.arange(len(hpairs)), hy):
+                    tr_p = {hpairs[i]: int(hy[i]) for i in tr}
+                    preds = mod.score_target_pairs(dis, [hpairs[i] for i in te], train_pair_labels=tr_p)
+                    for i in te:
+                        hoof[i] = float(preds[hpairs[i]])
+                out[f"{dis}_synergy_{hprefix}_auprc"] = float(average_precision_score(hy, hoof))
+
+                # Strict target-disjoint 5-fold CV on hard-matched pairs
+                hall_g = sorted({g for p in hpairs for g in p})
+                hrng_td = np.random.default_rng(seed + 17)
+                hg_fold = {g: int(f) for g, f in zip(hall_g, hrng_td.integers(0, 5, size=len(hall_g)))}
+                hoof_td = np.full(len(hpairs), np.nan, dtype=float)
+                for f in range(5):
+                    te_idx = [i for i, (a, b) in enumerate(hpairs) if min(hg_fold[a], hg_fold[b]) == f]
+                    te_gset = {g for i in te_idx for g in hpairs[i]}
+                    tr_p = {
+                        hpairs[i]: int(hy[i])
+                        for i in range(len(hpairs))
+                        if hpairs[i][0] not in te_gset and hpairs[i][1] not in te_gset
+                    }
+                    if te_idx and len(set(tr_p.values())) >= 2:
+                        preds = mod.score_target_pairs(dis, [hpairs[i] for i in te_idx], train_pair_labels=tr_p)
+                        for i in te_idx:
+                            hoof_td[i] = float(preds[hpairs[i]])
+                hvalid = np.isfinite(hoof_td)
+                if hvalid.sum() > 20 and len(set(hy[hvalid])) >= 2:
+                    out[f"{dis}_synergy_{hprefix}_td_auprc"] = float(average_precision_score(hy[hvalid], hoof_td[hvalid]))
+
     out["synergy_pair_auprc"] = float(np.mean(pair_auprcs))
+    if run_extra_splits:
+        for hprefix in ("hard_clin5x", "hard_clin10x", "hard_pool10x"):
+            out[f"synergy_{hprefix}_auprc"] = 0.5 * (
+                out[f"asthma_synergy_{hprefix}_auprc"] + out[f"atopic_dermatitis_synergy_{hprefix}_auprc"]
+            )
+            if f"asthma_synergy_{hprefix}_td_auprc" in out and f"atopic_dermatitis_synergy_{hprefix}_td_auprc" in out:
+                out[f"synergy_{hprefix}_td_auprc"] = 0.5 * (
+                    out[f"asthma_synergy_{hprefix}_td_auprc"] + out[f"atopic_dermatitis_synergy_{hprefix}_td_auprc"]
+                )
     return out
 
 

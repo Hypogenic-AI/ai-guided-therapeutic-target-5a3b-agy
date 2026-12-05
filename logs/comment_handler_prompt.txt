@@ -1,0 +1,203 @@
+You are working on an existing research project. The user has provided feedback and directions below.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              USER FEEDBACK / DIRECTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+# AutoResearch Proposal
+
+## Target
+Experiment-stage modification only.
+
+## Previous attempts from this node
+None. This is Attempt 1 from parent node `eac47eef087ebf6f88acf7f7ddfac67196c4cee1`.
+
+## Proposed modification
+Perform one focused generalization and regularization upgrade to the two currently unsatisfied branches of `src/prioritizer.py`—zero-shot cross-disease target transfer (`score_targets` when `source_disease != disease`) and synergistic target-pair scoring (`score_target_pairs`)—paired with realistic hard-negative stress tests in `src/local_eval.py`, while leaving the already-strong in-disease `score_targets` (`source_disease == disease`) and `predict_modulation_direction` paths untouched.
+
+### Diagnosis from public `scoring/results.json` diagnostics
+1. **`cross_disease_transfer_auprc` (`0.0754` vs. target `0.12`, baseline `0.0858`)**:
+   - In `runner_diagnostics`, `transfer_asthma_to_ad_auroc` is strong (`0.8449`, +0.0706 above baseline `0.7743`), yet `transfer_asthma_to_ad_auprc` drops to `0.0462` (below baseline `0.0688`), while `transfer_ad_to_asthma_auprc` is `0.1046` (baseline `0.1028`). High AUROC paired with collapsed AUPRC indicates that a subset of non-target negatives (e.g., source-disease-specific clinical targets or well-studied genes) is receiving extreme false-positive confidence at the very top of the target-disease ranking.
+   - In `src/prioritizer.py`, when `is_transfer=True`, `domain_align_transfer` is currently `False` (so `HGB`, `HGB2`, and `ET` apply raw source-disease split thresholds directly to target-disease features despite large Asthma vs. AD scale shifts in GEO $t$-statistics, GWAS counts, RWR, LOO pathways, and literature), `_select_target_feature_indices(is_transfer=True)` still retains ~155 features including ~55–60 static gene-fingerprint columns (`ppi_deg*`, `ppi_clustering`, `ppi_pagerank_log`, `reactome_n_pathways_log`, `reactome_min_pw_size_log`, `loc_*`, 13 `prio_*`, 13 `tract_*`, `hpa_smooth_muscle_tissue`, `hpa_global_*`, and the selection-pool step indicator `llm_has_pred`), and the 5-model nonlinear ensemble (`LR + MLP + HGB + HGB2 + ET`) blends predictions in logit space, amplifying overconfident source-memorized false positives.
+2. **`synergy_pair_auprc` (`0.4485` vs. target `0.45`, gap `-0.0015`, baseline `0.3298`)**:
+   - In `src/prioritizer.py`, `_pair_feature_matrix` constructs 92 features (including 36 redundant `sym5` single-target marginal features) for small per-fold positive counts (~43 AD / ~79 Asthma positive pairs), and `score_target_pairs` blends `LR + ET + RF + HGB` in uncalibrated logit space (where small-sample tree probabilities near `0`/`1` produce extreme logits).
+   - Meanwhile, `src/local_eval.py` sampled negative pairs from random genome-wide background genes (producing ~0.975 local AUPRC vs. 0.4485 in `scoring/results.json`), masking overfitting to single-target marginals and hiding which relational pairwise features actually separate true synergistic pairs from hard-matched negative pairs.
+
+### Concrete implementation steps
+All training, model selection, benchmarking, ablation, and verification runs MUST execute inside DSI Slurm jobs using `.agents/skills/dsi-slurm-native/` (read `.agents/skills/dsi-slurm-native/SKILL.md` first and follow its workflow strictly; submit with `sbatch --chdir="$PWD"`, never run model fitting, evaluation, smoke tests, or verification on the login node, and record Slurm logs plus `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`). Because all required multi-omic features and blinded LLM outputs are already precomputed under `artifacts/features/`, CPU Slurm jobs on `general` are sufficient (no GPU job or upstream feature rebuild is needed).
+
+1. **Add realistic hard-negative stress tests to `src/local_eval.py` (for honest model selection)**:
+   - **Hard-negative / union-universe cross-disease transfer diagnostic**: Alongside the existing transfer split, add a union-universe non-overlapping transfer evaluation where `test_genes` spans `union(asthma_universe, ad_universe) - overlap_pos` so that source-only clinical targets are explicitly evaluated as hard negatives in the target disease (and report both standard and union-universe transfer AUPRC/AUROC plus top-50 source-only false-positive contamination rate).
+   - **Hard-matched synergistic pair diagnostic**: Alongside the existing genome-wide pair split, add a hard-matched negative pair benchmark where negative pairs are sampled from within the clinical-target / top-associated-target candidate pool (degree-matched, at 5:1 and 10:1 negative-to-positive ratios) under both 5-fold stratified CV and strict target-disjoint CV, so single-target marginals cannot trivially solve the task.
+
+2. **Refactor the `is_transfer=True` branch of `score_targets` in `src/prioritizer.py`**:
+   - **Compact domain-invariant feature whitelist (`TRANSFER_FEATURE_COLS`, ~30–40 features)**: Drop static gene-identity fingerprints and source-biased indicators during transfer (`ppi_deg*`, `ppi_clustering`, `ppi_pagerank_log`, `reactome_n_pathways_log`, `reactome_min_pw_size_log`, `loc_*`, `tc_*`, `pw_*` except `pw_loo_*`, `hpa_smooth_muscle_tissue`, `hpa_target_stromal_*`, `hpa_global_*`, redundant `prio_*`/`tract_*` indicators, `llm_has_pred`, and `llm_axis_*`). Retain only:
+     - Disease-conditioned genetic/functional evidence (`ds_gwas_credible_sets`, `ds_gene_burden`, `ds_eva`, `ds_impc`, `ds_expression_atlas`, `dt_genetic_association`, `dt_animal_model`, `own_genetic_sum`, `ev_gwas_count_log`, `ev_gwas_max_score`, `ev_gwas_max_neglog10p`, `ev_impc_max_score`, `ev_burden_max_score`).
+     - Disease-conditioned transcriptomics & aligned target-tissue HPA (`geo_abs_tstat_primary`, `geo_abs_lfc_primary`, `geo_nlp_log`, `geo_abs_tstat_secondary`, `hpa_target_epithelium_mean`, `hpa_target_tissue`, `hpa_allergic_enrichment_ratio`, `hpa_type2_immune_mean`, `hpa_innate_myeloid_mean`, `hpa_tissue_tau`, `hpa_celltype_tau`).
+     - Disease-conditioned network propagation & LOO pathway enrichment (`rwr_genetic_log`, `rwr_geo_log`, `nbr_gen_mean`, `nbr_gen_max`, `guney_prox_z`, `pw_loo_genetic_max`, `pw_loo_genetic_mean`, `pw_loo_geo_max`).
+     - Compact intrinsic druggability & constraint (`gnomad_pLI`, `gnomad_lof_oe`, `gnomad_mis_z`, `prio_isInMembrane`, `prio_isSecreted`, `prio_hasPocket`, `tract_sm_druggable_family`, `tract_sm_high_quality_pocket`, `tract_ab_uniprot_sigp_or_tmhmm`, `intrinsic_sm_score`, `intrinsic_ab_score`, `intrinsic_any_tract_score`).
+     - Disease-evidence × tractability interactions (`genetic_x_tract`, `rwr_x_tract`, `geo_x_tract`, `pw_gen_x_tract`).
+     - Explicitly ablate on the new union-universe transfer benchmark: (a) including vs. excluding or gating literature features (`ds_europepmc`, `rwr_lit_log`, `pw_loo_lit_max`, `lit_x_genetic`, `lit_x_tract`) to check whether comorbid asthma–AD literature co-mentions inflate Asthma-only false positives in AD, and (b) including vs. excluding smoothed `llm_priority` (without `llm_has_pred`).
+   - **Unsupervised per-disease distribution alignment**: Precompute unsupervised within-disease aligned matrices in `_load_feature_store()` (comparing sparsity-preserving non-zero within-disease percentile + signed z-alignment vs. clipped genome-wide z-alignment `mats_z[dis]`) and feed aligned features to **all** transfer models (both linear and tree models), eliminating Asthma↔AD threshold mismatch.
+   - **Low-variance probability/rank-space transfer model**: Replace the over-parameterized 5-model logit-space blend on `is_transfer=True` with a strongly regularized, low-capacity transfer ensemble (strongly L2-regularized `LogisticRegression` with `C` tuned in `[0.005, 0.01, 0.02, 0.05]`, shallow regularized `HistGradientBoostingClassifier(max_depth=2, max_leaf_nodes=6, min_samples_leaf=40, l2_regularization=30.0)`, and optional shallow `ExtraTrees(max_depth=4, min_samples_leaf=15)`) combined in **probability or rank-percentile space** (never raw logit space) with a tuned small blend weight on the strictly target-disease unsupervised multi-omic rank score `u_test`.
+
+3. **Refine `_pair_feature_matrix` and `score_target_pairs` in `src/prioritizer.py`**:
+   - **Prune single-target feature bloat**: Collapse the 36 redundant `sym5` single-target marginal features down to a compact symmetric target-strength block (`min`, `mean`, `abs_diff` of `u_all`, `u_gen`, `u_tr`, plus `min(u_geo)` and optional `min(u_lit)`), dramatically reducing feature-to-sample ratio on small fold sizes (~43–79 positive pairs).
+   - **Add compact, strictly order-invariant relational synergy features** (computed directly from existing `pair_graph_cache.npz` and `gene_features_{dis}.parquet`—zero upstream rebuild):
+     - **Asymmetric pathway convergence**: Szymkiewicz–Simpson overlap coefficients `|P_a ∩ P_b| / min(|P_a|, |P_b|)` across all Reactome pathways, broad pathways (`50–800`), and specific pathways (`< 50`), capturing ligand/receptor + hub-kinase synergy penalized by standard Jaccard.
+     - **Weighted PPI Resource Allocation & SVD geometry**: Weighted Resource Allocation index $\sum_{u \in N(a)\cap N(b)} \frac{w_{au} w_{bu}}{\text{deg}(u)}$ (using existing `adj` weights/degrees), L2 distance in normalized PPI SVD space, and direct+2-hop coupling `diff_2hop * (1.0 + w_ab)`.
+     - **Signaling-module, target-class, localization & blinded-LLM-axis complementarity**: Cosine similarity across the 25 curated `pw_*` flags, cosine similarity across the 23 `tc_*` target-class flags, cosine similarity across the 10 `loc_*` flags plus extracellular/membrane × intracellular complementarity, canonical allergic combination interactions (`cyt × kin`, `cyt × nr`, `kin × nr`, `pw_gas × pw_gaq` bronchodilator synergy), and blinded LLM axis same-vs-cross indicator.
+   - **Calibrated small-sample probability/rank-space pair ensemble**: Replace uncalibrated logit-space tree blending with probability-space (or tempered/rank-calibrated) blending of strongly regularized `LogisticRegression` (`C` tuned on hard-matched CV), `ExtraTreesClassifier(max_depth=5, min_samples_leaf=6)`, `RandomForestClassifier(max_depth=5, min_samples_leaf=6)`, and shallow `HistGradientBoostingClassifier(max_depth=3, max_leaf_nodes=6, min_samples_leaf=10, l2_regularization=12.0)`, plus a tuned residual weight on the upgraded relational `unsup_pair` score. Select the exact feature subset and regularization on the hard-matched + target-disjoint pair benchmarks in `src/local_eval.py`.
+
+4. **Re-verify protocol, ablations, and deliverables on DSI Slurm**:
+   - Run `src/verify_protocol.py` on a Slurm CPU job to confirm `ALL_CHECKS_PASSED` (exact interface signatures, determinism, offline safety, pair-order invariance `(a,b) == (b,a)`, zero forbidden columns/files, zero disk side effects).
+   - Re-run `src/run_iterations_and_ablations.py` on a Slurm CPU job to update `results/ablation_results.json`, `results/metrics.json`, and `results/cross_disease_scores.parquet`, and confirm zero regression on in-disease single-target prioritization and modulation-direction balanced accuracy.
+
+## Keep fixed
+- Do not rerun resource finding.
+- Do not modify scoring/interface.md.
+- Do not read or modify hidden scoring files.
+- Keep the research question fixed.
+- Do not modify the in-disease `score_targets` (`source_disease == disease`) modeling path or `predict_modulation_direction` (both already exceed targets with large margins).
+- Do not modify upstream feature tables under `artifacts/features/` or re-run GPU LLM inference (`src/run_blinded_llm.py`).
+- Keep all compute strictly on DSI Slurm via `.agents/skills/dsi-slurm-native/` (no login-node execution, no SSH/Modal/other backends).
+
+## Expected artifacts to update
+- `src/prioritizer.py` (domain-aligned compact `is_transfer=True` path in `score_targets`; compact relational feature set and calibrated probability/rank-space ensemble in `_pair_feature_matrix` / `score_target_pairs`)
+- `src/local_eval.py` (added union-universe hard-negative cross-disease transfer benchmark and hard-matched clinical-pool pair benchmark for model selection)
+- `results/ablation_results.json`, `results/metrics.json`, `results/protocol_verification.json`, `results/cross_disease_scores.parquet` (regenerated via Slurm jobs)
+- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for all evaluation, model-selection, and verification jobs)
+- `REPORT.md` (briefly updated with the new transfer/synergy methodological refinement and internal validation diagnostics)
+
+## Success expectation
+- **`cross_disease_transfer_auprc`**: Eliminating Asthma↔AD feature-scale shift, removing ~60 static gene-fingerprint columns during transfer, auditing literature comorbidity confounding, and switching from high-capacity logit-space blending to a compact, strongly regularized probability/rank-space transfer model should eliminate the top-rank false-positive spike that depressed `transfer_asthma_to_ad_auprc` (`0.0462` despite `0.8449` AUROC) and lift `cross_disease_transfer_auprc` from `0.075418` above the `0.12` target (closing the `-0.044582` gap while improving both Asthma→AD and AD→Asthma transfer).
+- **`synergy_pair_auprc`**: Pruning redundant single-target marginals, adding compact relational pathway-overlap, weighted Resource Allocation, signaling-module/localization complementarity, and canonical allergic-axis interaction features, and replacing uncalibrated logit-space tree blending with a regularized probability/rank-space ensemble should push `synergy_pair_auprc` from `0.448534` decisively above the `0.45` target (closing the `-0.001466` gap with margin across both Asthma and AD).
+- **`single_target_auprc` and `modulation_direction_balanced_accuracy`**: Because in-disease `score_targets` and `predict_modulation_direction` remain unchanged, both metrics should stay at their already-satisfied levels (`0.536494` vs. target `0.22` and `0.852466` vs. target `0.78`), achieving `overall_satisfied: true` with zero leakage violations.
+
+
+
+════════════════════════════════════════════════════════════════════════════════
+COMPUTE BACKEND: dsi-slurm-native
+════════════════════════════════════════════════════════════════════════════════
+
+NeuriCo is running directly on the DSI cluster (login or head node). This
+workspace is on the cluster's shared filesystem, so Slurm jobs can read and
+write it in place. There is no remote workspace, no SSH hop, and no rsync.
+
+Use the `.agents/skills/dsi-slurm-native/` skill for any training, evaluation,
+or batch execution. Before writing or submitting Slurm jobs, read
+`.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance.
+
+This machine is a shared login node: do not run training, evaluation, model
+selection, benchmarking, scored-output generation, smoke tests, or
+result-changing validation here. Local commands may inspect files, edit code,
+prepare scripts, package inputs, and verify results that jobs wrote.
+
+DSI Slurm (`sbatch`, `srun`, `salloc`, run directly here) is the only allowed
+compute surface for experiment workload.
+
+When using this backend:
+
+1. Submit jobs with the workspace root as the working directory
+   (`sbatch --chdir="$PWD"`), so outputs land at the same relative paths.
+2. Run the skill's setup/discovery checks before the first submission.
+   Surface missing account, partition, module, storage, or GPU details in the
+   final report instead of guessing.
+3. Start with a cheap smoke job when possible, then scale to the full run.
+4. Write each job's Slurm logs and `job.json` under
+   `dsi-slurm-artifacts/<JOB_ID>/`. NeuriCo runtime archives that directory
+   into logs after the stage.
+5. Do not leave jobs running when you finish; cancel anything you no longer
+   need with `scancel`.
+6. Do not write important outputs only to node-local scratch; copy them into
+   the workspace before the job ends.
+
+Do not use SSH to `login.ds`, Modal, or any other backend unless the user
+reruns NeuriCo with a different `--compute-backend`.
+
+If `.agents/skills/dsi-slurm-native/SKILL.md` is missing, `sbatch` is unavailable, or required
+details such as account, partition, or GPU type are unavailable, do not switch
+to another backend. Record the missing requirement clearly in
+REPORT.md or the comment-handler summary, mark the experiment as blocked by configuration, and keep any
+local preparatory work reproducible.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              WORKSPACE
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Working Directory: /net/spaces/scratch/chenhao/NeuriCo/workspaces/ai-guided-therapeutic-target-5a3b-agy
+Research Title: AI-Guided Therapeutic Target Prioritization and Synergistic Combination Discovery for Asthma and Atopic DermatitisDomain: data_science
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                       CROSS-RUN WHITEBOARD (active tips)
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Tips carried over from prior AutoResearch attempts (including REJECTED ones)
+that earlier comment handlers thought were worth keeping. These persist across
+attempts. Treat them as hints, not ground truth. If a tip contradicts your
+reasoning or the current scoring rules, ignore it (and you may leave it for
+the next handler to consider).
+
+The `whiteboard` console script (installed on PATH; auto-detects the
+workspace by walking up from cwd) is your only interface to the file.
+Do NOT edit `logs/experiment-autoresearch/whiteboard.json` directly.
+
+  whiteboard view
+
+  whiteboard add-tip \
+      --category insight|design|pitfall|code_pattern|informative \
+      --content "<a short piece of advice for the next handler>" \
+      [--affects file1,file2] \
+      [--author "comment_handler@$(git rev-parse --short HEAD)"]
+
+  whiteboard clear-tip <TIP_ID> \
+      [--author "comment_handler@..."]
+
+Guidelines for you (the comment_handler):
+
+- **Add a tip** during your work if you notice a design or insight that
+  should survive even if your overall attempt is rejected. Keep tips short
+  (a few sentences). Use `informative` for general experiment wisdom that
+  future runs of ANY variety should carry forward; use the others for
+  attempt-specific advice.
+- **Clear a tip** when you actually incorporated its advice into your
+  edits. This is your credit-taking mechanism. You cannot clear tips of
+  category=informative (only the proposer can prune those).
+- Your work still gets scored on the sealed dev set, not on tips.
+
+Current active tips (empty if none):
+
+_(whiteboard has no active tips)_
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+1. First, review the existing work to understand the current state:
+   - Read REPORT.md, README.md, or planning.md for context
+   - Check src/ for implementation, paper_draft/ for writing
+   - Look at results/ and figures/ for existing outputs
+
+2. Then address the user's feedback. The scope should match what they're asking for:
+   - Could be small fixes, could be major restructuring
+   - Could be new analysis, new writing, or new research directions
+   - Let the user's comments guide the scope of changes
+
+3. During your work, use the whiteboard CLI above to add tips you want to
+   carry forward and clear tips you incorporated.
+
+4. When done, update documentation to reflect what changed.
+
+If the research virtual environment exists (.venv/), activate it.
+If you need new packages, use `uv add --project .` so the
+dependency metadata stays in the dedicated research environment directory.
+
+If .neurico/idea.yaml declares local_resources, those remain binding during
+iterations: staged datasets (datasets/local/) are the mandated data, and any
+function marked required_for_evaluation must keep handling all evaluation.
+Never edit files under code/local/ -- they are fingerprinted at staging and
+the scorer rejects the run if they change.
+
+Start by exploring the workspace, then proceed with the user's directions.

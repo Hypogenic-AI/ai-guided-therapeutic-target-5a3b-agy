@@ -8,11 +8,11 @@
       "gap": 0.316494
     },
     "cross_disease_transfer_auprc": {
-      "value": 0.075418,
+      "value": 0.109554,
       "direction": "max",
       "target": 0.12,
       "satisfied": false,
-      "gap": -0.044582
+      "gap": -0.010446
     },
     "modulation_direction_balanced_accuracy": {
       "value": 0.852466,
@@ -22,19 +22,19 @@
       "gap": 0.072466
     },
     "synergy_pair_auprc": {
-      "value": 0.448534,
+      "value": 0.46936,
       "direction": "max",
       "target": 0.45,
-      "satisfied": false,
-      "gap": -0.001466
+      "satisfied": true,
+      "gap": 0.01936
     }
   },
   "overall_satisfied": false,
-  "bottleneck": "synergy_pair_auprc",
+  "bottleneck": "cross_disease_transfer_auprc",
   "eval_meta": {
     "eval_version": 1,
     "generated_by": "rule_maker",
-    "elapsed_sec": 77.288,
+    "elapsed_sec": 105.707,
     "leakage_violations": [],
     "runner_diagnostics": {
       "asthma_target_auprc": 0.648228,
@@ -49,19 +49,19 @@
       "atopic_dermatitis_target_auprc": 0.424761,
       "atopic_dermatitis_target_auroc": 0.953615,
       "atopic_dermatitis_target_recall_at_50": 0.261905,
-      "transfer_asthma_to_ad_auprc": 0.046222,
-      "transfer_asthma_to_ad_auroc": 0.844939,
-      "transfer_ad_to_asthma_auprc": 0.104614,
-      "transfer_ad_to_asthma_auroc": 0.680699,
+      "transfer_asthma_to_ad_auprc": 0.096958,
+      "transfer_asthma_to_ad_auroc": 0.886239,
+      "transfer_ad_to_asthma_auprc": 0.122151,
+      "transfer_ad_to_asthma_auroc": 0.720464,
       "asthma_direction_balanced_accuracy": 0.841837,
       "asthma_direction_auroc": 0.920137,
       "atopic_dermatitis_direction_balanced_accuracy": 0.863095,
       "atopic_dermatitis_direction_auroc": 0.930556,
       "held_out_control_direction_hits": "2/3",
-      "asthma_synergy_auprc": 0.495594,
-      "asthma_synergy_auroc": 0.865217,
-      "atopic_dermatitis_synergy_auprc": 0.401474,
-      "atopic_dermatitis_synergy_auroc": 0.851485
+      "asthma_synergy_auprc": 0.565067,
+      "asthma_synergy_auroc": 0.877101,
+      "atopic_dermatitis_synergy_auprc": 0.373652,
+      "atopic_dermatitis_synergy_auroc": 0.819117
     },
     "baseline_properties": {
       "single_target_auprc": 0.155733,

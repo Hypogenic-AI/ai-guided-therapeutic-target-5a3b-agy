@@ -41,21 +41,28 @@ def run_ablation_variant(name: str, cfg: dict, bench: dict, run_extra: bool = Fa
         "drop_cross_on_transfer": True,
         "drop_class_flags_on_transfer": True,
         "drop_dpg_from_supervised": True,
-        "domain_align_transfer": False,
+        "domain_align_transfer": True,
         "target_model": "ensemble_v4",
         "dir_model": "ensemble_v1",
-        "pair_model": "ensemble_v4",
+        "pair_model": "ensemble_v5",
     })
     pri.ACTIVE_CONFIG.update(cfg)
     t0 = time.time()
     res = evaluate_module(pri, bench, seed=42, run_extra_splits=run_extra)
+    extra_str = ""
+    if "synergy_hard_pool10x_td_auprc" in res:
+        extra_str = (
+            f" | xfer_u={res['cross_disease_transfer_union_auprc']:.4f}"
+            f" | hard_clin10x={res['synergy_hard_clin10x_auprc']:.4f}/td={res['synergy_hard_clin10x_td_auprc']:.4f}"
+            f" | hard_pool10x={res['synergy_hard_pool10x_auprc']:.4f}/td={res['synergy_hard_pool10x_td_auprc']:.4f}"
+        )
     print(
         f"[{name:24s}] target_ap={res['single_target_auprc']:.4f} "
         f"(A={res['asthma_target_auprc']:.4f}, AD={res['atopic_dermatitis_target_auprc']:.4f}) | "
-        f"xfer={res['cross_disease_transfer_auprc']:.4f} | "
+        f"xfer={res['cross_disease_transfer_auprc']:.4f} (u={res['cross_disease_transfer_union_auprc']:.4f}) | "
         f"dir_bacc={res['modulation_direction_balanced_accuracy']:.4f} | "
         f"pair_ap={res['synergy_pair_auprc']:.4f} | "
-        f"dpg_ctrl={res['dpg_positive_control_mean_percentile']:.3f} ({time.time()-t0:.1f}s)",
+        f"dpg_ctrl={res['dpg_positive_control_mean_percentile']:.3f}{extra_str} ({time.time()-t0:.1f}s)",
         flush=True,
     )
     return res
@@ -190,9 +197,18 @@ def main():
         "asthma_target_auprc": f["asthma_target_auprc"],
         "ad_target_auprc": f["atopic_dermatitis_target_auprc"],
         "cross_disease_transfer_auprc": f["cross_disease_transfer_auprc"],
+        "cross_disease_transfer_union_auprc": f["cross_disease_transfer_union_auprc"],
+        "transfer_asthma_to_ad_auprc": f["transfer_asthma_to_atopic_dermatitis_auprc"],
+        "transfer_ad_to_asthma_auprc": f["transfer_atopic_dermatitis_to_asthma_auprc"],
+        "transfer_union_asthma_to_ad_auprc": f["transfer_union_asthma_to_atopic_dermatitis_auprc"],
+        "transfer_union_ad_to_asthma_auprc": f["transfer_union_atopic_dermatitis_to_asthma_auprc"],
         "modulation_direction_accuracy": 0.5 * (f["asthma_dir_accuracy"] + f["atopic_dermatitis_dir_accuracy"]),
         "modulation_direction_balanced_accuracy": f["modulation_direction_balanced_accuracy"],
         "synergy_pair_auprc": f["synergy_pair_auprc"],
+        "synergy_hard_clin10x_auprc": f.get("synergy_hard_clin10x_auprc"),
+        "synergy_hard_clin10x_td_auprc": f.get("synergy_hard_clin10x_td_auprc"),
+        "synergy_hard_pool10x_auprc": f.get("synergy_hard_pool10x_auprc"),
+        "synergy_hard_pool10x_td_auprc": f.get("synergy_hard_pool10x_td_auprc"),
         "dpg_positive_control_mean_percentile": f["dpg_positive_control_mean_percentile"],
         "dpg_positive_controls": f["dpg_positive_controls"],
         "dpg_control_directions": f["dpg_control_directions"],
