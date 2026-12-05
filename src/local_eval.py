@@ -415,56 +415,89 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
     xfer_auprcs = []
     xfer_union_auprcs = []
     xfer_genome_auprcs = []
-    for src, tgt in [("asthma", "atopic_dermatitis"), ("atopic_dermatitis", "asthma")]:
-        src_info = bench["diseases"][src]
-        tgt_info = bench["diseases"][tgt]
-        src_only_pos = src_info["pos_genes"] - overlap_pos
-        # Train on source disease
-        tr_lbl = dict(src_info["labels"])
-        # (a) Standard target-universe transfer (strict zero-shot non-overlapping)
-        te_genes = [g for g in tgt_info["universe"] if g not in overlap_pos]
-        y_te = np.array([tgt_info["labels"][g] for g in te_genes], dtype=int)
-        preds = mod.score_targets(tgt, te_genes, train_labels=tr_lbl, source_disease=src)
-        s_te = np.array([preds[g] for g in te_genes], dtype=float)
-        ap = float(average_precision_score(y_te, s_te))
-        au = float(roc_auc_score(y_te, s_te))
-        out[f"transfer_{src}_to_{tgt}_auprc"] = ap
-        out[f"transfer_{src}_to_{tgt}_auroc"] = au
-        out["oof"][f"transfer_{src}_to_{tgt}"] = (y_te, s_te)
-        xfer_auprcs.append(ap)
 
-        # (b) Union-universe hard-negative transfer: includes ALL source-only clinical targets as hard negatives
-        te_union = [g for g in union_universe if g not in overlap_pos]
-        y_union = np.array([1 if g in tgt_info["pos_genes"] else 0 for g in te_union], dtype=int)
-        preds_u = mod.score_targets(tgt, te_union, train_labels=tr_lbl, source_disease=src)
-        s_union = np.array([preds_u[g] for g in te_union], dtype=float)
-        ap_u = float(average_precision_score(y_union, s_union))
-        au_u = float(roc_auc_score(y_union, s_union))
-        top50_idx = np.argsort(s_union)[::-1][:50]
-        src_only_fp50 = float(np.mean([te_union[i] in src_only_pos for i in top50_idx]))
-        out[f"transfer_union_{src}_to_{tgt}_auprc"] = ap_u
-        out[f"transfer_union_{src}_to_{tgt}_auroc"] = au_u
-        out[f"transfer_union_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
-        out["oof"][f"transfer_union_{src}_to_{tgt}"] = (y_union, s_union)
-        xfer_union_auprcs.append(ap_u)
+    train_universes_to_eval = ["src_assoc", "union", "full_genome"] if run_extra_splits else ["src_assoc"]
+    test_universes = ("tgt_assoc", "union", "full_genome")
+    transfer_matrix: Dict[str, Dict[str, Dict[str, float]]] = {}
 
-        # (c) Full-genome zero-shot transfer: all 20,830 genome genes minus overlap_pos
-        te_genome = [g for g in all_genome_genes if g not in overlap_pos]
-        y_genome = np.array([1 if g in tgt_info["pos_genes"] else 0 for g in te_genome], dtype=int)
-        preds_g = mod.score_targets(tgt, te_genome, train_labels=tr_lbl, source_disease=src)
-        s_genome = np.array([preds_g[g] for g in te_genome], dtype=float)
-        ap_g = float(average_precision_score(y_genome, s_genome))
-        au_g = float(roc_auc_score(y_genome, s_genome))
-        top50_g_idx = np.argsort(s_genome)[::-1][:50]
-        src_only_fp50_g = float(np.mean([te_genome[i] in src_only_pos for i in top50_g_idx]))
-        out[f"transfer_genome_{src}_to_{tgt}_auprc"] = ap_g
-        out[f"transfer_genome_{src}_to_{tgt}_auroc"] = au_g
-        out[f"transfer_genome_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50_g
-        out["oof"][f"transfer_genome_{src}_to_{tgt}"] = (y_genome, s_genome)
-        xfer_genome_auprcs.append(ap_g)
+    for tr_u in train_universes_to_eval:
+        transfer_matrix[tr_u] = {te_u: {} for te_u in test_universes}
+        for src, tgt in [("asthma", "atopic_dermatitis"), ("atopic_dermatitis", "asthma")]:
+            src_info = bench["diseases"][src]
+            tgt_info = bench["diseases"][tgt]
+            src_only_pos = src_info["pos_genes"] - overlap_pos
+            dir_tag = "asthma_to_ad" if src == "asthma" else "ad_to_asthma"
+
+            if tr_u == "src_assoc":
+                tr_lbl = dict(src_info["labels"])
+            elif tr_u == "union":
+                tr_lbl = {g: (1 if g in src_info["pos_genes"] else 0) for g in union_universe}
+            elif tr_u == "full_genome":
+                tr_lbl = {g: (1 if g in src_info["pos_genes"] else 0) for g in all_genome_genes}
+            else:
+                raise ValueError(f"Unknown train_universe: {tr_u}")
+
+            test_pools = {
+                "tgt_assoc": [g for g in tgt_info["universe"] if g not in overlap_pos],
+                "union": [g for g in union_universe if g not in overlap_pos],
+                "full_genome": [g for g in all_genome_genes if g not in overlap_pos],
+            }
+
+            for te_u in test_universes:
+                te_genes = test_pools[te_u]
+                y_te = np.array([1 if g in tgt_info["pos_genes"] else 0 for g in te_genes], dtype=int)
+                preds = mod.score_targets(tgt, te_genes, train_labels=tr_lbl, source_disease=src)
+                s_te = np.array([preds[g] for g in te_genes], dtype=float)
+                ap = float(average_precision_score(y_te, s_te))
+                au = float(roc_auc_score(y_te, s_te))
+                top50_idx = np.argsort(s_te)[::-1][:50]
+                src_only_fp50 = float(np.mean([te_genes[i] in src_only_pos for i in top50_idx]))
+
+                cell = transfer_matrix[tr_u][te_u]
+                cell[f"{dir_tag}_auprc"] = ap
+                cell[f"{dir_tag}_auroc"] = au
+                cell[f"{dir_tag}_top50_src_only_fp_rate"] = src_only_fp50
+
+                # Preserve exact legacy top-level keys for default train_universe == "src_assoc"
+                if tr_u == "src_assoc":
+                    if te_u == "tgt_assoc":
+                        out[f"transfer_{src}_to_{tgt}_auprc"] = ap
+                        out[f"transfer_{src}_to_{tgt}_auroc"] = au
+                        out[f"transfer_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
+                        out["oof"][f"transfer_{src}_to_{tgt}"] = (y_te, s_te)
+                        xfer_auprcs.append(ap)
+                    elif te_u == "union":
+                        out[f"transfer_union_{src}_to_{tgt}_auprc"] = ap
+                        out[f"transfer_union_{src}_to_{tgt}_auroc"] = au
+                        out[f"transfer_union_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
+                        out["oof"][f"transfer_union_{src}_to_{tgt}"] = (y_te, s_te)
+                        xfer_union_auprcs.append(ap)
+                    elif te_u == "full_genome":
+                        out[f"transfer_genome_{src}_to_{tgt}_auprc"] = ap
+                        out[f"transfer_genome_{src}_to_{tgt}_auroc"] = au
+                        out[f"transfer_genome_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
+                        out["oof"][f"transfer_genome_{src}_to_{tgt}"] = (y_te, s_te)
+                        xfer_genome_auprcs.append(ap)
+
+        for te_u in test_universes:
+            cell = transfer_matrix[tr_u][te_u]
+            cell["mean_auprc"] = 0.5 * (cell["asthma_to_ad_auprc"] + cell["ad_to_asthma_auprc"])
+            cell["mean_auroc"] = 0.5 * (cell["asthma_to_ad_auroc"] + cell["ad_to_asthma_auroc"])
+            cell["mean_top50_src_only_fp_rate"] = 0.5 * (
+                cell["asthma_to_ad_top50_src_only_fp_rate"] + cell["ad_to_asthma_top50_src_only_fp_rate"]
+            )
+
     out["cross_disease_transfer_auprc"] = float(np.mean(xfer_auprcs))
     out["cross_disease_transfer_union_auprc"] = float(np.mean(xfer_union_auprcs))
     out["cross_disease_transfer_genome_auprc"] = float(np.mean(xfer_genome_auprcs))
+    out["transfer_multi_universe"] = transfer_matrix
+    if run_extra_splits:
+        out["transfer_tr_union_te_union_auprc"] = transfer_matrix["union"]["union"]["mean_auprc"]
+        out["transfer_tr_genome_te_genome_auprc"] = transfer_matrix["full_genome"]["full_genome"]["mean_auprc"]
+        out["transfer_tr_genome_te_union_auprc"] = transfer_matrix["full_genome"]["union"]["mean_auprc"]
+        out["transfer_all_9regimes_mean_auprc"] = float(
+            np.mean([transfer_matrix[tr_u][te_u]["mean_auprc"] for tr_u in train_universes_to_eval for te_u in test_universes])
+        )
 
     # 3. Modulation Direction 5-fold Stratified CV (Balanced Accuracy at threshold 0.5!)
     dir_baccs = []

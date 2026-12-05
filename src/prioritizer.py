@@ -74,6 +74,18 @@ TRANSFER_DISEASE_LIT_FULL_COLS: List[str] = [
     "ds_europepmc", "rwr_lit_log", "nbr_lit_mean", "nbr_lit_max", "pw_loo_lit_max", "lit_x_genetic",
 ]
 
+# Coarse, low-cardinality druggability & localization indicators for de-fingerprinted
+# zero-shot cross-disease transfer (excludes the 6 continuous gene-identity fingerprint
+# columns gnomad_pLI, gnomad_mis_z, hpa_tissue_tau, hpa_celltype_tau,
+# prio_tissueSpecificity, prio_celltypeSpecificity that enable tree memorization of
+# source-only clinical targets).
+TRANSFER_TRACT_COARSE_COLS: List[str] = [
+    "intrinsic_any_tract_score", "intrinsic_sm_score", "intrinsic_ab_score",
+    "tract_sm_druggable_family", "tract_sm_high_quality_pocket",
+    "tract_ab_uniprot_sigp_or_tmhmm", "tract_ab_go_cc_high_conf",
+    "prio_isInMembrane", "loc_plasma_membrane", "loc_multipass_mem",
+]
+
 TRANSFER_TRACT_CLEAN_COLS: List[str] = [
     "intrinsic_any_tract_score", "intrinsic_sm_score", "intrinsic_ab_score",
     "tract_sm_druggable_family", "tract_sm_high_quality_pocket",
@@ -723,7 +735,7 @@ def _score_targets_transfer(
     test_genes: List[str],
     train_labels: Dict[str, int],
 ) -> Dict[str, float]:
-    """Evidence-factorized, sign-consistent multi-family ensemble for zero-shot transfer."""
+    """De-fingerprinted, prevalence-adaptive multi-family PoE ensemble for zero-shot transfer."""
     xc2i: Dict[str, int] = _CACHE["xfer_c2i"]  # type: ignore[assignment]
     mode = str(ACTIVE_CONFIG.get("mode", "full"))
     use_lit = bool(ACTIVE_CONFIG.get("use_literature", True))
@@ -731,8 +743,14 @@ def _score_targets_transfer(
 
     train_genes = sorted(train_labels.keys())
     y_train = np.array([int(train_labels[g]) for g in train_genes], dtype=int)
-    min_leaf_et = min(10, max(1, len(y_train) // 4))
-    min_leaf_hgb = min(25, max(1, len(y_train) // 4))
+    n_train = len(y_train)
+    n_pos = max(1, int(np.sum(y_train == 1)))
+    n_neg = max(1, int(np.sum(y_train == 0)))
+
+    # Prevalence-adaptive minimum leaf size prevents leaf-level memorization of source-only
+    # targets across associated-target, union, subsampled, and full-genome training universes.
+    min_leaf_adapt = max(10, min(45, int(round(n_train / max(n_pos * 1.5, 1.0)))))
+    min_leaf_adapt = min(min_leaf_adapt, max(1, n_train // 4))
 
     # Single-modality ablation fallback (genetics_only, expression_only, network_only, metadata_only)
     if mode != "full":
@@ -743,7 +761,7 @@ def _score_targets_transfer(
         et = ExtraTreesClassifier(
             n_estimators=260,
             max_depth=6,
-            min_samples_leaf=min_leaf_et,
+            min_samples_leaf=min(10, max(1, n_train // 4)),
             max_features="sqrt",
             random_state=42,
             n_jobs=1,
@@ -754,74 +772,86 @@ def _score_targets_transfer(
 
     v_spz = "xfer_spz" if use_align else "xfer_raw"
     v_spz_dt = "xfer_spz_d_tail" if use_align else "xfer_raw"
-    v_tail = "xfer_tail" if use_align else "xfer_raw"
 
-    nl_cols = TRANSFER_DISEASE_NOLIT_COLS + TRANSFER_TRACT_CLEAN_COLS + TRANSFER_INTER_NOLIT_COLS
+    # Strictly de-fingerprinted feature blocks: coarse druggability/localization indicators only
+    # (zero continuous static gene fingerprints such as gnomAD pLI/mis_z or HPA/OT tau).
+    nl_cols = TRANSFER_DISEASE_NOLIT_COLS + TRANSFER_TRACT_COARSE_COLS + TRANSFER_INTER_NOLIT_COLS
     ll_cols = nl_cols + TRANSFER_DISEASE_LIT_LITE_COLS + TRANSFER_INTER_LIT_LITE_COLS
-    ev_nl_cols = TRANSFER_DISEASE_NOLIT_COLS
-    ev_all_cols = TRANSFER_DISEASE_NOLIT_COLS + TRANSFER_DISEASE_LIT_FULL_COLS
 
-    def _fit_et(cols: List[str], view_key: str, seed: int) -> np.ndarray:
+    def _make_sample_weight(alpha: float) -> Tuple[Optional[np.ndarray], float]:
+        if alpha <= 0.0:
+            return None, n_pos / float(max(n_train, 1))
+        w_pos = (n_neg / float(n_pos)) ** alpha
+        sw = np.where(y_train == 1, w_pos, 1.0).astype(np.float64)
+        pi_eff = (n_pos * w_pos) / (n_pos * w_pos + n_neg)
+        return sw, float(pi_eff)
+
+    def _fit_rf(cols: List[str], view_key: str, max_depth: int, alpha: float, seed: int) -> Tuple[np.ndarray, float]:
         c_idx = [xc2i[c] for c in cols]
         X_tr = _extract_view_matrix(view_key, src_dis, train_genes, c_idx)
         X_te = _extract_view_matrix(view_key, target_dis, test_genes, c_idx)
-        clf = ExtraTreesClassifier(
-            n_estimators=320,
-            max_depth=6,
-            min_samples_leaf=min_leaf_et,
+        sw, pi_eff = _make_sample_weight(alpha)
+        clf = RandomForestClassifier(
+            n_estimators=240,
+            max_depth=max_depth,
+            min_samples_leaf=min_leaf_adapt,
             max_features="sqrt",
             random_state=seed,
             n_jobs=1,
         )
-        clf.fit(X_tr, y_train)
-        return clf.predict_proba(X_te)[:, 1]
+        clf.fit(X_tr, y_train, sample_weight=sw)
+        return clf.predict_proba(X_te)[:, 1], pi_eff
 
-    def _fit_hgb(cols: List[str], view_key: str, seed: int) -> np.ndarray:
+    def _fit_et(cols: List[str], view_key: str, max_depth: int, alpha: float, seed: int) -> Tuple[np.ndarray, float]:
         c_idx = [xc2i[c] for c in cols]
         X_tr = _extract_view_matrix(view_key, src_dis, train_genes, c_idx)
         X_te = _extract_view_matrix(view_key, target_dis, test_genes, c_idx)
-        clf = HistGradientBoostingClassifier(
-            max_iter=120,
-            learning_rate=0.035,
-            max_depth=3,
-            max_leaf_nodes=8,
-            min_samples_leaf=min_leaf_hgb,
-            l2_regularization=20.0,
-            max_features=0.55,
-            early_stopping=False,
+        sw, pi_eff = _make_sample_weight(alpha)
+        clf = ExtraTreesClassifier(
+            n_estimators=280,
+            max_depth=max_depth,
+            min_samples_leaf=min_leaf_adapt,
+            max_features="sqrt",
             random_state=seed,
+            n_jobs=1,
         )
-        clf.fit(X_tr, y_train)
-        return clf.predict_proba(X_te)[:, 1]
+        clf.fit(X_tr, y_train, sample_weight=sw)
+        return clf.predict_proba(X_te)[:, 1], pi_eff
 
-    p_nl_et_dt = _fit_et(nl_cols, v_spz_dt, seed=42)
-    p_nl_et_sp = _fit_et(nl_cols, v_spz, seed=137)
-    p_nl_hgb_dt = _fit_hgb(nl_cols, v_spz_dt, seed=42)
+    def _log_lr(prob_and_pi: Tuple[np.ndarray, float]) -> np.ndarray:
+        p, pi_eff = prob_and_pi
+        return np.log(np.clip(p, 1e-4, 1.0) / max(pi_eff, 1e-4))
+
+    # Core literature-free, de-fingerprinted RF + ET experts across spz_d_tail & spz alignments
+    r_nl_dt_d8 = _fit_rf(nl_cols, v_spz_dt, max_depth=8, alpha=0.75, seed=42)
+    r_nl_dt_d6 = _fit_rf(nl_cols, v_spz_dt, max_depth=6, alpha=1.00, seed=137)
+    r_nl_sp_d7 = _fit_rf(nl_cols, v_spz, max_depth=7, alpha=0.75, seed=2024)
+    e_nl_dt_d8 = _fit_et(nl_cols, v_spz_dt, max_depth=8, alpha=0.50, seed=42)
+    e_nl_sp_d7 = _fit_et(nl_cols, v_spz, max_depth=7, alpha=0.50, seed=77)
 
     if use_lit:
-        p_ll_et_sp = _fit_et(ll_cols, v_spz, seed=2024)
-        p_ll_hgb_sp = _fit_hgb(ll_cols, v_spz, seed=137)
-        p_ev_all = _fit_et(ev_all_cols, v_tail, seed=99)
-        log_p = (
-            0.26 * np.log(np.clip(p_nl_et_dt, 1e-4, 1.0))
-            + 0.24 * np.log(np.clip(p_nl_et_sp, 1e-4, 1.0))
-            + 0.16 * np.log(np.clip(p_nl_hgb_dt, 1e-4, 1.0))
-            + 0.16 * np.log(np.clip(p_ll_et_sp, 1e-4, 1.0))
-            + 0.12 * np.log(np.clip(p_ll_hgb_sp, 1e-4, 1.0))
-            + 0.06 * np.log(np.clip(p_ev_all, 1e-4, 1.0))
+        # Strictly bounded (8% total weight) upper-tail-aligned literature-lite experts
+        r_ll_dt_d7 = _fit_rf(ll_cols, v_spz_dt, max_depth=7, alpha=0.75, seed=55)
+        e_ll_dt_d8 = _fit_et(ll_cols, v_spz_dt, max_depth=8, alpha=0.50, seed=99)
+        log_lr = (
+            0.22 * _log_lr(r_nl_dt_d8)
+            + 0.17 * _log_lr(r_nl_dt_d6)
+            + 0.17 * _log_lr(r_nl_sp_d7)
+            + 0.18 * _log_lr(e_nl_dt_d8)
+            + 0.18 * _log_lr(e_nl_sp_d7)
+            + 0.04 * _log_lr(r_ll_dt_d7)
+            + 0.04 * _log_lr(e_ll_dt_d8)
         )
     else:
-        p_nl_hgb_sp = _fit_hgb(nl_cols, v_spz, seed=137)
-        p_ev_nl = _fit_et(ev_nl_cols, v_tail, seed=7)
-        log_p = (
-            0.34 * np.log(np.clip(p_nl_et_dt, 1e-4, 1.0))
-            + 0.30 * np.log(np.clip(p_nl_et_sp, 1e-4, 1.0))
-            + 0.16 * np.log(np.clip(p_nl_hgb_dt, 1e-4, 1.0))
-            + 0.14 * np.log(np.clip(p_nl_hgb_sp, 1e-4, 1.0))
-            + 0.06 * np.log(np.clip(p_ev_nl, 1e-4, 1.0))
+        log_lr = (
+            0.24 * _log_lr(r_nl_dt_d8)
+            + 0.18 * _log_lr(r_nl_dt_d6)
+            + 0.18 * _log_lr(r_nl_sp_d7)
+            + 0.20 * _log_lr(e_nl_dt_d8)
+            + 0.20 * _log_lr(e_nl_sp_d7)
         )
 
-    scores = np.exp(log_p)
+    scores = np.exp(log_lr)
     return {g: float(s) for g, s in zip(test_genes, scores)}
 
 

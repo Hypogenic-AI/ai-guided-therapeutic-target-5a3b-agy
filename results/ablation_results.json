@@ -22,6 +22,7 @@
       "single_target_auprc": 0.21102179926598272,
       "transfer_asthma_to_atopic_dermatitis_auprc": 0.10870153047628772,
       "transfer_asthma_to_atopic_dermatitis_auroc": 0.8675085792724776,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
       "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.08065224605489162,
       "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9007863902658855,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
@@ -30,6 +31,7 @@
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
       "transfer_atopic_dermatitis_to_asthma_auprc": 0.11366142620226653,
       "transfer_atopic_dermatitis_to_asthma_auroc": 0.7449287092508148,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.02,
       "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.09570544628809687,
       "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.737945568280114,
       "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.12,
@@ -39,6 +41,117 @@
       "cross_disease_transfer_auprc": 0.11118147833927713,
       "cross_disease_transfer_union_auprc": 0.08817884617149424,
       "cross_disease_transfer_genome_auprc": 0.08704832336350171,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.10870153047628772,
+            "asthma_to_ad_auroc": 0.8675085792724776,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.11366142620226653,
+            "ad_to_asthma_auroc": 0.7449287092508148,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.02,
+            "mean_auprc": 0.11118147833927713,
+            "mean_auroc": 0.8062186442616461,
+            "mean_top50_src_only_fp_rate": 0.08
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.08065224605489162,
+            "asthma_to_ad_auroc": 0.9007863902658855,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.09570544628809687,
+            "ad_to_asthma_auroc": 0.737945568280114,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.08817884617149424,
+            "mean_auroc": 0.8193659792729997,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.08065192275085391,
+            "asthma_to_ad_auroc": 0.9574613601236477,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.0934447239761495,
+            "ad_to_asthma_auroc": 0.7843544877351519,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.08704832336350171,
+            "mean_auroc": 0.8709079239293998,
+            "mean_top50_src_only_fp_rate": 0.13
+          }
+        },
+        "union": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.09907412926337947,
+            "asthma_to_ad_auroc": 0.8693525509036834,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.099312939513267,
+            "ad_to_asthma_auroc": 0.7668880425696949,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.02,
+            "mean_auprc": 0.09919353438832323,
+            "mean_auroc": 0.8181202967366892,
+            "mean_top50_src_only_fp_rate": 0.09
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.07528759156787224,
+            "asthma_to_ad_auroc": 0.9045628661559261,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.08617497176814133,
+            "ad_to_asthma_auroc": 0.7622150750949332,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.08,
+            "mean_auprc": 0.08073128166800678,
+            "mean_auroc": 0.8333889706254296,
+            "mean_top50_src_only_fp_rate": 0.11000000000000001
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.075287419688802,
+            "asthma_to_ad_auroc": 0.9590823029366304,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.0847905006197756,
+            "ad_to_asthma_auroc": 0.8350020868297321,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.08,
+            "mean_auprc": 0.0800389601542888,
+            "mean_auroc": 0.8970421948831813,
+            "mean_top50_src_only_fp_rate": 0.11000000000000001
+          }
+        },
+        "full_genome": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.08823244080804626,
+            "asthma_to_ad_auroc": 0.8668268130862503,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.09885033794748127,
+            "ad_to_asthma_auroc": 0.7974004992801469,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.02,
+            "mean_auprc": 0.09354138937776377,
+            "mean_auroc": 0.8321136561831985,
+            "mean_top50_src_only_fp_rate": 0.09
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.06831272081451506,
+            "asthma_to_ad_auroc": 0.9042969806219018,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.08564617907647161,
+            "ad_to_asthma_auroc": 0.7923405505959835,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.08,
+            "mean_auprc": 0.07697944994549333,
+            "mean_auroc": 0.8483187656089426,
+            "mean_top50_src_only_fp_rate": 0.09
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.06831255287526504,
+            "asthma_to_ad_auroc": 0.9589683153013909,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.08529473420446541,
+            "ad_to_asthma_auroc": 0.8948592959670063,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.08,
+            "mean_auprc": 0.07680364353986523,
+            "mean_auroc": 0.9269138056341986,
+            "mean_top50_src_only_fp_rate": 0.09
+          }
+        }
+      },
+      "transfer_tr_union_te_union_auprc": 0.08073128166800678,
+      "transfer_tr_genome_te_genome_auprc": 0.07680364353986523,
+      "transfer_tr_genome_te_union_auprc": 0.07697944994549333,
+      "transfer_all_9regimes_mean_auprc": 0.08818854521644603,
       "asthma_dir_balanced_accuracy": 0.7561211340206185,
       "asthma_dir_accuracy": 0.7975206611570248,
       "asthma_dir_macro_f1": 0.7205608577824909,
@@ -99,6 +212,7 @@
       "single_target_auprc": 0.04595593948549679,
       "transfer_asthma_to_atopic_dermatitis_auprc": 0.018413278337453924,
       "transfer_asthma_to_atopic_dermatitis_auroc": 0.654909631663235,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.02,
       "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.008579422455252478,
       "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.545832582244254,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.02,
@@ -107,6 +221,7 @@
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.02,
       "transfer_atopic_dermatitis_to_asthma_auprc": 0.03173040999635655,
       "transfer_atopic_dermatitis_to_asthma_auroc": 0.6244583035234661,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.0,
       "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.024154819035922852,
       "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.5892759692873912,
       "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.0,
@@ -116,6 +231,43 @@
       "cross_disease_transfer_auprc": 0.025071844166905236,
       "cross_disease_transfer_union_auprc": 0.016367120745587667,
       "cross_disease_transfer_genome_auprc": 0.0069479575473327514,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.018413278337453924,
+            "asthma_to_ad_auroc": 0.654909631663235,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.02,
+            "ad_to_asthma_auprc": 0.03173040999635655,
+            "ad_to_asthma_auroc": 0.6244583035234661,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.0,
+            "mean_auprc": 0.025071844166905236,
+            "mean_auroc": 0.6396839675933506,
+            "mean_top50_src_only_fp_rate": 0.01
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.008579422455252478,
+            "asthma_to_ad_auroc": 0.545832582244254,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.02,
+            "ad_to_asthma_auprc": 0.024154819035922852,
+            "ad_to_asthma_auroc": 0.5892759692873912,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.0,
+            "mean_auprc": 0.016367120745587667,
+            "mean_auroc": 0.5675542757658226,
+            "mean_top50_src_only_fp_rate": 0.01
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.005096629066364864,
+            "asthma_to_ad_auroc": 0.48537142581143733,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.02,
+            "ad_to_asthma_auprc": 0.00879928602830064,
+            "ad_to_asthma_auroc": 0.48924607913246976,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.0,
+            "mean_auprc": 0.0069479575473327514,
+            "mean_auroc": 0.48730875247195354,
+            "mean_top50_src_only_fp_rate": 0.01
+          }
+        }
+      },
       "asthma_dir_balanced_accuracy": 0.8366623711340206,
       "asthma_dir_accuracy": 0.8512396694214877,
       "asthma_dir_macro_f1": 0.7934566145092461,
@@ -156,6 +308,7 @@
       "single_target_auprc": 0.11710820908366629,
       "transfer_asthma_to_atopic_dermatitis_auprc": 0.02176251447808947,
       "transfer_asthma_to_atopic_dermatitis_auroc": 0.6882132235186456,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
       "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.013740035652572672,
       "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.7371991888237945,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.26,
@@ -164,6 +317,7 @@
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.18,
       "transfer_atopic_dermatitis_to_asthma_auprc": 0.03309742016879223,
       "transfer_atopic_dermatitis_to_asthma_auroc": 0.5316618930731103,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
       "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.027381924938727698,
       "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.522161104264564,
       "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
@@ -173,6 +327,43 @@
       "cross_disease_transfer_auprc": 0.02742996732344085,
       "cross_disease_transfer_union_auprc": 0.020560980295650184,
       "cross_disease_transfer_genome_auprc": 0.01438937140625561,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.02176251447808947,
+            "asthma_to_ad_auroc": 0.6882132235186456,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.03309742016879223,
+            "ad_to_asthma_auroc": 0.5316618930731103,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.02742996732344085,
+            "mean_auroc": 0.6099375582958779,
+            "mean_top50_src_only_fp_rate": 0.1
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.013740035652572672,
+            "asthma_to_ad_auroc": 0.7371991888237945,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.26,
+            "ad_to_asthma_auprc": 0.027381924938727698,
+            "ad_to_asthma_auroc": 0.522161104264564,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.020560980295650184,
+            "mean_auroc": 0.6296801465441793,
+            "mean_top50_src_only_fp_rate": 0.16
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.011474671364327216,
+            "asthma_to_ad_auroc": 0.8374517001545595,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.017304071448184005,
+            "ad_to_asthma_auroc": 0.5284083015194792,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.01438937140625561,
+            "mean_auroc": 0.6829300008370194,
+            "mean_top50_src_only_fp_rate": 0.12
+          }
+        }
+      },
       "asthma_dir_balanced_accuracy": 0.8366623711340206,
       "asthma_dir_accuracy": 0.8512396694214877,
       "asthma_dir_macro_f1": 0.7934566145092461,
@@ -213,6 +404,7 @@
       "single_target_auprc": 0.39547864646075115,
       "transfer_asthma_to_atopic_dermatitis_auprc": 0.0453389381877758,
       "transfer_asthma_to_atopic_dermatitis_auroc": 0.803852665293983,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.32,
       "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.026361573956879245,
       "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.8317755745831454,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.64,
@@ -221,6 +413,7 @@
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.6,
       "transfer_atopic_dermatitis_to_asthma_auprc": 0.08952724911707335,
       "transfer_atopic_dermatitis_to_asthma_auroc": 0.806681103876447,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.08,
       "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.08266808374578201,
       "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.8165993701176604,
       "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.14,
@@ -230,6 +423,43 @@
       "cross_disease_transfer_auprc": 0.06743309365242457,
       "cross_disease_transfer_union_auprc": 0.054514828851330625,
       "cross_disease_transfer_genome_auprc": 0.04249652510617111,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.0453389381877758,
+            "asthma_to_ad_auroc": 0.803852665293983,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.32,
+            "ad_to_asthma_auprc": 0.08952724911707335,
+            "ad_to_asthma_auroc": 0.806681103876447,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.08,
+            "mean_auprc": 0.06743309365242457,
+            "mean_auroc": 0.805266884585215,
+            "mean_top50_src_only_fp_rate": 0.2
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.026361573956879245,
+            "asthma_to_ad_auroc": 0.8317755745831454,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.64,
+            "ad_to_asthma_auprc": 0.08266808374578201,
+            "ad_to_asthma_auroc": 0.8165993701176604,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.054514828851330625,
+            "mean_auroc": 0.8241874723504029,
+            "mean_top50_src_only_fp_rate": 0.39
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.019862740471478978,
+            "asthma_to_ad_auroc": 0.8796879829984544,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.6,
+            "ad_to_asthma_auprc": 0.06513030974086324,
+            "ad_to_asthma_auroc": 0.8775120443743246,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.04249652510617111,
+            "mean_auroc": 0.8786000136863895,
+            "mean_top50_src_only_fp_rate": 0.37
+          }
+        }
+      },
       "asthma_dir_balanced_accuracy": 0.8366623711340206,
       "asthma_dir_accuracy": 0.8512396694214877,
       "asthma_dir_macro_f1": 0.7934566145092461,
@@ -272,25 +502,138 @@
       "atopic_dermatitis_chr_group_auprc": 0.3590626374871091,
       "atopic_dermatitis_temporal_2018_auprc": 0.15852912693609236,
       "single_target_auprc": 0.48807162290744355,
-      "transfer_asthma_to_atopic_dermatitis_auprc": 0.23575652422021373,
-      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8986501944635096,
-      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.14226535398474974,
-      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9173343848580441,
-      "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
-      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.1420925140452436,
-      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9623976043276662,
-      "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
-      "transfer_atopic_dermatitis_to_asthma_auprc": 0.13580829029641087,
-      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7424379292319774,
-      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.11256106059294252,
-      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7495913780262573,
-      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.14,
-      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.11129834313011548,
-      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8571670881522906,
-      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.14,
-      "cross_disease_transfer_auprc": 0.1857824072583123,
-      "cross_disease_transfer_union_auprc": 0.12741320728884614,
-      "cross_disease_transfer_genome_auprc": 0.12669542858767954,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.22962772889114832,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8941432166552277,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.1,
+      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.18844188371782683,
+      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9144614691302388,
+      "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
+      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.18819788956177352,
+      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9585983384853168,
+      "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.1274445852881646,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7371054759421323,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
+      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.11275626298268325,
+      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.745368561323354,
+      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.1,
+      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.11146267199642523,
+      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8493848753286154,
+      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.1,
+      "cross_disease_transfer_auprc": 0.17853615708965648,
+      "cross_disease_transfer_union_auprc": 0.15059907335025505,
+      "cross_disease_transfer_genome_auprc": 0.14983028077909938,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.22962772889114832,
+            "asthma_to_ad_auroc": 0.8941432166552277,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.1274445852881646,
+            "ad_to_asthma_auroc": 0.7371054759421323,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.17853615708965648,
+            "mean_auroc": 0.81562434629868,
+            "mean_top50_src_only_fp_rate": 0.08
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.18844188371782683,
+            "asthma_to_ad_auroc": 0.9144614691302388,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.11275626298268325,
+            "ad_to_asthma_auroc": 0.745368561323354,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.1,
+            "mean_auprc": 0.15059907335025505,
+            "mean_auroc": 0.8299150152267964,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.18819788956177352,
+            "asthma_to_ad_auroc": 0.9585983384853168,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.11146267199642523,
+            "ad_to_asthma_auroc": 0.8493848753286154,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.1,
+            "mean_auprc": 0.14983028077909938,
+            "mean_auroc": 0.9039916069069661,
+            "mean_top50_src_only_fp_rate": 0.13
+          }
+        },
+        "union": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.23647587591532446,
+            "asthma_to_ad_auroc": 0.8945550217341569,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.2,
+            "ad_to_asthma_auprc": 0.12789699428027343,
+            "ad_to_asthma_auroc": 0.7342027777577038,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.18218643509779894,
+            "mean_auroc": 0.8143788997459304,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.1951937542922136,
+            "asthma_to_ad_auroc": 0.9167665615141956,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.12,
+            "ad_to_asthma_auprc": 0.11574647846067405,
+            "ad_to_asthma_auroc": 0.7450619696013306,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.15547011637644384,
+            "mean_auroc": 0.830914265557763,
+            "mean_top50_src_only_fp_rate": 0.12
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1949947069327939,
+            "asthma_to_ad_auroc": 0.9607785935085007,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.12,
+            "ad_to_asthma_auprc": 0.11461020938675814,
+            "ad_to_asthma_auroc": 0.8628701423675305,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.154802458159776,
+            "mean_auroc": 0.9118243679380156,
+            "mean_top50_src_only_fp_rate": 0.12
+          }
+        },
+        "full_genome": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.22296557306603132,
+            "asthma_to_ad_auroc": 0.8918188057652712,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.12590152691616835,
+            "ad_to_asthma_auroc": 0.7277718760262823,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.17443354999109983,
+            "mean_auroc": 0.8097953408957768,
+            "mean_top50_src_only_fp_rate": 0.12
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.18549689038079312,
+            "asthma_to_ad_auroc": 0.9159283461018477,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.11267511702328613,
+            "ad_to_asthma_auroc": 0.738266187074387,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.14908600370203962,
+            "mean_auroc": 0.8270972665881173,
+            "mean_top50_src_only_fp_rate": 0.16
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.18549618002633267,
+            "asthma_to_ad_auroc": 0.963948029366306,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.11155613942389743,
+            "ad_to_asthma_auroc": 0.8506152383176601,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.14852615972511504,
+            "mean_auroc": 0.907281633841983,
+            "mean_top50_src_only_fp_rate": 0.16
+          }
+        }
+      },
+      "transfer_tr_union_te_union_auprc": 0.15547011637644384,
+      "transfer_tr_genome_te_genome_auprc": 0.14852615972511504,
+      "transfer_tr_genome_te_union_auprc": 0.14908600370203962,
+      "transfer_all_9regimes_mean_auprc": 0.16038558158569824,
       "asthma_dir_balanced_accuracy": 0.8366623711340206,
       "asthma_dir_accuracy": 0.8512396694214877,
       "asthma_dir_macro_f1": 0.7934566145092461,
@@ -353,25 +696,138 @@
       "atopic_dermatitis_chr_group_auprc": 0.35197767711153016,
       "atopic_dermatitis_temporal_2018_auprc": 0.15579898985672605,
       "single_target_auprc": 0.4902774611262647,
-      "transfer_asthma_to_atopic_dermatitis_auprc": 0.23575652422021373,
-      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8986501944635096,
-      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.14226535398474974,
-      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9173343848580441,
-      "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
-      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.1420925140452436,
-      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9623976043276662,
-      "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.14,
-      "transfer_atopic_dermatitis_to_asthma_auprc": 0.13580829029641087,
-      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7424379292319774,
-      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.11256106059294252,
-      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7495913780262573,
-      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.14,
-      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.11129834313011548,
-      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8571670881522906,
-      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.14,
-      "cross_disease_transfer_auprc": 0.1857824072583123,
-      "cross_disease_transfer_union_auprc": 0.12741320728884614,
-      "cross_disease_transfer_genome_auprc": 0.12669542858767954,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.22962772889114832,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8941432166552277,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.1,
+      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.18844188371782683,
+      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9144614691302388,
+      "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
+      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.18819788956177352,
+      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9585983384853168,
+      "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.1274445852881646,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7371054759421323,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
+      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.11275626298268325,
+      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.745368561323354,
+      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.1,
+      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.11146267199642523,
+      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8493848753286154,
+      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.1,
+      "cross_disease_transfer_auprc": 0.17853615708965648,
+      "cross_disease_transfer_union_auprc": 0.15059907335025505,
+      "cross_disease_transfer_genome_auprc": 0.14983028077909938,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.22962772889114832,
+            "asthma_to_ad_auroc": 0.8941432166552277,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.1274445852881646,
+            "ad_to_asthma_auroc": 0.7371054759421323,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.17853615708965648,
+            "mean_auroc": 0.81562434629868,
+            "mean_top50_src_only_fp_rate": 0.08
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.18844188371782683,
+            "asthma_to_ad_auroc": 0.9144614691302388,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.11275626298268325,
+            "ad_to_asthma_auroc": 0.745368561323354,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.1,
+            "mean_auprc": 0.15059907335025505,
+            "mean_auroc": 0.8299150152267964,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.18819788956177352,
+            "asthma_to_ad_auroc": 0.9585983384853168,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.11146267199642523,
+            "ad_to_asthma_auroc": 0.8493848753286154,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.1,
+            "mean_auprc": 0.14983028077909938,
+            "mean_auroc": 0.9039916069069661,
+            "mean_top50_src_only_fp_rate": 0.13
+          }
+        },
+        "union": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.23647587591532446,
+            "asthma_to_ad_auroc": 0.8945550217341569,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.2,
+            "ad_to_asthma_auprc": 0.12789699428027343,
+            "ad_to_asthma_auroc": 0.7342027777577038,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.18218643509779894,
+            "mean_auroc": 0.8143788997459304,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.1951937542922136,
+            "asthma_to_ad_auroc": 0.9167665615141956,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.12,
+            "ad_to_asthma_auprc": 0.11574647846067405,
+            "ad_to_asthma_auroc": 0.7450619696013306,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.15547011637644384,
+            "mean_auroc": 0.830914265557763,
+            "mean_top50_src_only_fp_rate": 0.12
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1949947069327939,
+            "asthma_to_ad_auroc": 0.9607785935085007,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.12,
+            "ad_to_asthma_auprc": 0.11461020938675814,
+            "ad_to_asthma_auroc": 0.8628701423675305,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.154802458159776,
+            "mean_auroc": 0.9118243679380156,
+            "mean_top50_src_only_fp_rate": 0.12
+          }
+        },
+        "full_genome": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.22296557306603132,
+            "asthma_to_ad_auroc": 0.8918188057652712,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.12590152691616835,
+            "ad_to_asthma_auroc": 0.7277718760262823,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.17443354999109983,
+            "mean_auroc": 0.8097953408957768,
+            "mean_top50_src_only_fp_rate": 0.12
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.18549689038079312,
+            "asthma_to_ad_auroc": 0.9159283461018477,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.11267511702328613,
+            "ad_to_asthma_auroc": 0.738266187074387,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.14908600370203962,
+            "mean_auroc": 0.8270972665881173,
+            "mean_top50_src_only_fp_rate": 0.16
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.18549618002633267,
+            "asthma_to_ad_auroc": 0.963948029366306,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.18,
+            "ad_to_asthma_auprc": 0.11155613942389743,
+            "ad_to_asthma_auroc": 0.8506152383176601,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.14852615972511504,
+            "mean_auroc": 0.907281633841983,
+            "mean_top50_src_only_fp_rate": 0.16
+          }
+        }
+      },
+      "transfer_tr_union_te_union_auprc": 0.15547011637644384,
+      "transfer_tr_genome_te_genome_auprc": 0.14852615972511504,
+      "transfer_tr_genome_te_union_auprc": 0.14908600370203962,
+      "transfer_all_9regimes_mean_auprc": 0.16038558158569824,
       "asthma_dir_balanced_accuracy": 0.8418170103092784,
       "asthma_dir_accuracy": 0.859504132231405,
       "asthma_dir_macro_f1": 0.8025153609831028,
@@ -430,25 +886,64 @@
       "atopic_dermatitis_recall_at_50": 0.23809523809523808,
       "atopic_dermatitis_enrichment_at_50": 21.414285714285715,
       "single_target_auprc": 0.5481092013871701,
-      "transfer_asthma_to_atopic_dermatitis_auprc": 0.2793793626899083,
-      "transfer_asthma_to_atopic_dermatitis_auroc": 0.9010478151452757,
-      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.14621884684777572,
-      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9138418206399279,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.2381756156186712,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8943125142987874,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.1,
+      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.1860520340877076,
+      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9136142406489409,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
-      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.14598292073406208,
-      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9589586553323028,
+      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.1857949656216044,
+      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9576487635239568,
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
-      "transfer_atopic_dermatitis_to_asthma_auprc": 0.15035952393165863,
-      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7423688747246853,
-      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.09842845769459788,
-      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7481940144478844,
-      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.16,
-      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.09713632229544197,
-      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8554140943542519,
-      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.16,
-      "cross_disease_transfer_auprc": 0.21486944331078348,
-      "cross_disease_transfer_union_auprc": 0.1223236522711868,
-      "cross_disease_transfer_genome_auprc": 0.12155962151475203,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.13227526101423437,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7375294384985303,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
+      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.1090279985061533,
+      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7456157049772728,
+      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.12,
+      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.107740459034689,
+      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8500224309336069,
+      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.12,
+      "cross_disease_transfer_auprc": 0.18522543831645277,
+      "cross_disease_transfer_union_auprc": 0.14754001629693045,
+      "cross_disease_transfer_genome_auprc": 0.1467677123281467,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.2381756156186712,
+            "asthma_to_ad_auroc": 0.8943125142987874,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.13227526101423437,
+            "ad_to_asthma_auroc": 0.7375294384985303,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.18522543831645277,
+            "mean_auroc": 0.8159209763986588,
+            "mean_top50_src_only_fp_rate": 0.08
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.1860520340877076,
+            "asthma_to_ad_auroc": 0.9136142406489409,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.1090279985061533,
+            "ad_to_asthma_auroc": 0.7456157049772728,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.14754001629693045,
+            "mean_auroc": 0.8296149728131068,
+            "mean_top50_src_only_fp_rate": 0.14
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1857949656216044,
+            "asthma_to_ad_auroc": 0.9576487635239568,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.107740459034689,
+            "ad_to_asthma_auroc": 0.8500224309336069,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.1467677123281467,
+            "mean_auroc": 0.9038355972287818,
+            "mean_top50_src_only_fp_rate": 0.14
+          }
+        }
+      },
       "asthma_dir_balanced_accuracy": 0.8366623711340206,
       "asthma_dir_accuracy": 0.8512396694214877,
       "asthma_dir_macro_f1": 0.7934566145092461,
@@ -491,25 +986,138 @@
       "atopic_dermatitis_chr_group_auprc": 0.46615077202570426,
       "atopic_dermatitis_temporal_2018_auprc": 0.20255274323243916,
       "single_target_auprc": 0.549171515038523,
-      "transfer_asthma_to_atopic_dermatitis_auprc": 0.2793793626899083,
-      "transfer_asthma_to_atopic_dermatitis_auroc": 0.9010478151452757,
-      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.14621884684777572,
-      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9138418206399279,
+      "transfer_asthma_to_atopic_dermatitis_auprc": 0.2381756156186712,
+      "transfer_asthma_to_atopic_dermatitis_auroc": 0.8943125142987874,
+      "transfer_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.1,
+      "transfer_union_asthma_to_atopic_dermatitis_auprc": 0.1860520340877076,
+      "transfer_union_asthma_to_atopic_dermatitis_auroc": 0.9136142406489409,
       "transfer_union_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
-      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.14598292073406208,
-      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9589586553323028,
+      "transfer_genome_asthma_to_atopic_dermatitis_auprc": 0.1857949656216044,
+      "transfer_genome_asthma_to_atopic_dermatitis_auroc": 0.9576487635239568,
       "transfer_genome_asthma_to_atopic_dermatitis_top50_src_only_fp_rate": 0.16,
-      "transfer_atopic_dermatitis_to_asthma_auprc": 0.15035952393165863,
-      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7423688747246853,
-      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.09842845769459788,
-      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7481940144478844,
-      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.16,
-      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.09713632229544197,
-      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8554140943542519,
-      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.16,
-      "cross_disease_transfer_auprc": 0.21486944331078348,
-      "cross_disease_transfer_union_auprc": 0.1223236522711868,
-      "cross_disease_transfer_genome_auprc": 0.12155962151475203,
+      "transfer_atopic_dermatitis_to_asthma_auprc": 0.13227526101423437,
+      "transfer_atopic_dermatitis_to_asthma_auroc": 0.7375294384985303,
+      "transfer_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.06,
+      "transfer_union_atopic_dermatitis_to_asthma_auprc": 0.1090279985061533,
+      "transfer_union_atopic_dermatitis_to_asthma_auroc": 0.7456157049772728,
+      "transfer_union_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.12,
+      "transfer_genome_atopic_dermatitis_to_asthma_auprc": 0.107740459034689,
+      "transfer_genome_atopic_dermatitis_to_asthma_auroc": 0.8500224309336069,
+      "transfer_genome_atopic_dermatitis_to_asthma_top50_src_only_fp_rate": 0.12,
+      "cross_disease_transfer_auprc": 0.18522543831645277,
+      "cross_disease_transfer_union_auprc": 0.14754001629693045,
+      "cross_disease_transfer_genome_auprc": 0.1467677123281467,
+      "transfer_multi_universe": {
+        "src_assoc": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.2381756156186712,
+            "asthma_to_ad_auroc": 0.8943125142987874,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.13227526101423437,
+            "ad_to_asthma_auroc": 0.7375294384985303,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.18522543831645277,
+            "mean_auroc": 0.8159209763986588,
+            "mean_top50_src_only_fp_rate": 0.08
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.1860520340877076,
+            "asthma_to_ad_auroc": 0.9136142406489409,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.1090279985061533,
+            "ad_to_asthma_auroc": 0.7456157049772728,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.14754001629693045,
+            "mean_auroc": 0.8296149728131068,
+            "mean_top50_src_only_fp_rate": 0.14
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1857949656216044,
+            "asthma_to_ad_auroc": 0.9576487635239568,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.107740459034689,
+            "ad_to_asthma_auroc": 0.8500224309336069,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.1467677123281467,
+            "mean_auroc": 0.9038355972287818,
+            "mean_top50_src_only_fp_rate": 0.14
+          }
+        },
+        "union": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.2371138320676575,
+            "asthma_to_ad_auroc": 0.8945321436742164,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.2,
+            "ad_to_asthma_auprc": 0.1287753350899058,
+            "ad_to_asthma_auroc": 0.7326426276685352,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.18294458357878163,
+            "mean_auroc": 0.8135873856713758,
+            "mean_top50_src_only_fp_rate": 0.13
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.195569765992488,
+            "asthma_to_ad_auroc": 0.9167800811176205,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.11720149094629148,
+            "ad_to_asthma_auroc": 0.7438262513317369,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.15638562846938975,
+            "mean_auroc": 0.8303031662246787,
+            "mean_top50_src_only_fp_rate": 0.11
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1953657336608907,
+            "asthma_to_ad_auroc": 0.9605206723338485,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.1,
+            "ad_to_asthma_auprc": 0.11607012917336151,
+            "ad_to_asthma_auroc": 0.8621956517230338,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.12,
+            "mean_auprc": 0.1557179314171261,
+            "mean_auroc": 0.9113581620284412,
+            "mean_top50_src_only_fp_rate": 0.11
+          }
+        },
+        "full_genome": {
+          "tgt_assoc": {
+            "asthma_to_ad_auprc": 0.22649283166739478,
+            "asthma_to_ad_auroc": 0.892258064516129,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.16,
+            "ad_to_asthma_auprc": 0.12597062625616243,
+            "ad_to_asthma_auroc": 0.7239907402723477,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.06,
+            "mean_auprc": 0.1762317289617786,
+            "mean_auroc": 0.8081244023942383,
+            "mean_top50_src_only_fp_rate": 0.11
+          },
+          "union": {
+            "asthma_to_ad_auprc": 0.18790951467585665,
+            "asthma_to_ad_auroc": 0.9163136547994593,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.11262068526530822,
+            "ad_to_asthma_auroc": 0.7351611944385998,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.15026509997058243,
+            "mean_auroc": 0.8257374246190295,
+            "mean_top50_src_only_fp_rate": 0.14
+          },
+          "full_genome": {
+            "asthma_to_ad_auprc": 0.1879086752758178,
+            "asthma_to_ad_auroc": 0.9641112828438949,
+            "asthma_to_ad_top50_src_only_fp_rate": 0.14,
+            "ad_to_asthma_auprc": 0.1115258097470936,
+            "ad_to_asthma_auroc": 0.8488447714047789,
+            "ad_to_asthma_top50_src_only_fp_rate": 0.14,
+            "mean_auprc": 0.1497172425114557,
+            "mean_auroc": 0.9064780271243369,
+            "mean_top50_src_only_fp_rate": 0.14
+          }
+        }
+      },
+      "transfer_tr_union_te_union_auprc": 0.15638562846938975,
+      "transfer_tr_genome_te_genome_auprc": 0.1497172425114557,
+      "transfer_tr_genome_te_union_auprc": 0.15026509997058243,
+      "transfer_all_9regimes_mean_auprc": 0.1611994868722938,
       "asthma_dir_balanced_accuracy": 0.8418170103092784,
       "asthma_dir_accuracy": 0.859504132231405,
       "asthma_dir_macro_f1": 0.8025153609831028,
@@ -616,14 +1224,14 @@
       },
       "transfer_asthma_to_atopic_dermatitis": {
         "full_ai_guided": {
-          "point": 0.2793793626899083,
-          "ci_lo": 0.16434450454707547,
-          "ci_hi": 0.40045017686907197
+          "point": 0.2381756156186712,
+          "ci_lo": 0.12878506924010844,
+          "ci_hi": 0.35795636404571163
         },
         "multiomic_nolit": {
-          "point": 0.23575652422021373,
-          "ci_lo": 0.1280874345235616,
-          "ci_hi": 0.3576022005062245
+          "point": 0.22962772889114832,
+          "ci_lo": 0.1210661046739514,
+          "ci_hi": 0.3480116843475151
         },
         "baseline_ref": {
           "point": 0.10870153047628772,
@@ -633,14 +1241,14 @@
       },
       "transfer_atopic_dermatitis_to_asthma": {
         "full_ai_guided": {
-          "point": 0.15035952393165863,
-          "ci_lo": 0.10317438783878606,
-          "ci_hi": 0.2050560949585113
+          "point": 0.13227526101423437,
+          "ci_lo": 0.0912143411292431,
+          "ci_hi": 0.18357235447987993
         },
         "multiomic_nolit": {
-          "point": 0.13580829029641087,
-          "ci_lo": 0.09153757236413321,
-          "ci_hi": 0.1897721334371926
+          "point": 0.1274445852881646,
+          "ci_lo": 0.08686561577497624,
+          "ci_hi": 0.17725608383839206
         },
         "baseline_ref": {
           "point": 0.11366142620226653,
@@ -733,18 +1341,18 @@
         "fdr_q": 0.0
       },
       "transfer_asthma_to_atopic_dermatitis": {
-        "delta": 0.1706778322136206,
-        "ci_lo": 0.06850974804910971,
-        "ci_hi": 0.2429599912754354,
-        "p_value": 0.0,
-        "fdr_q": 0.0
+        "delta": 0.12947408514238348,
+        "ci_lo": 0.043570858518894806,
+        "ci_hi": 0.20768218902136582,
+        "p_value": 0.004,
+        "fdr_q": 0.0064
       },
       "transfer_atopic_dermatitis_to_asthma": {
-        "delta": 0.0366980977293921,
-        "ci_lo": -0.008403865852647643,
-        "ci_hi": 0.08121370518451039,
-        "p_value": 0.122,
-        "fdr_q": 0.122
+        "delta": 0.018613834811967836,
+        "ci_lo": -0.02487212297024102,
+        "ci_hi": 0.06034608122518265,
+        "p_value": 0.432,
+        "fdr_q": 0.432
       },
       "dir_asthma": {
         "delta": 0.08569587628865982,
@@ -791,18 +1399,18 @@
         "fdr_q": 0.0
       },
       "transfer_asthma_to_atopic_dermatitis": {
-        "delta": 0.127054993743926,
-        "ci_lo": 0.04553424443122782,
-        "ci_hi": 0.1976461561781545,
-        "p_value": 0.002,
-        "fdr_q": 0.0032
+        "delta": 0.1209261984148606,
+        "ci_lo": 0.03809514977988418,
+        "ci_hi": 0.19469022615885834,
+        "p_value": 0.004,
+        "fdr_q": 0.0064
       },
       "transfer_atopic_dermatitis_to_asthma": {
-        "delta": 0.022146864094144333,
-        "ci_lo": -0.017853351716212346,
-        "ci_hi": 0.06251503977880307,
-        "p_value": 0.33,
-        "fdr_q": 0.33
+        "delta": 0.01378315908589807,
+        "ci_lo": -0.028489543396299694,
+        "ci_hi": 0.05423618219853991,
+        "p_value": 0.562,
+        "fdr_q": 0.562
       },
       "dir_asthma": {
         "delta": 0.08054123711340211,
@@ -834,5 +1442,5 @@
       }
     }
   },
-  "elapsed_sec": 884.16
+  "elapsed_sec": 1465.13
 }
