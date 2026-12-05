@@ -8,11 +8,11 @@
       "gap": 0.316494
     },
     "cross_disease_transfer_auprc": {
-      "value": 0.109554,
+      "value": 0.119512,
       "direction": "max",
       "target": 0.12,
       "satisfied": false,
-      "gap": -0.010446
+      "gap": -0.000488
     },
     "modulation_direction_balanced_accuracy": {
       "value": 0.852466,
@@ -34,7 +34,7 @@
   "eval_meta": {
     "eval_version": 1,
     "generated_by": "rule_maker",
-    "elapsed_sec": 105.707,
+    "elapsed_sec": 79.003,
     "leakage_violations": [],
     "runner_diagnostics": {
       "asthma_target_auprc": 0.648228,
@@ -49,10 +49,10 @@
       "atopic_dermatitis_target_auprc": 0.424761,
       "atopic_dermatitis_target_auroc": 0.953615,
       "atopic_dermatitis_target_recall_at_50": 0.261905,
-      "transfer_asthma_to_ad_auprc": 0.096958,
-      "transfer_asthma_to_ad_auroc": 0.886239,
-      "transfer_ad_to_asthma_auprc": 0.122151,
-      "transfer_ad_to_asthma_auroc": 0.720464,
+      "transfer_asthma_to_ad_auprc": 0.121751,
+      "transfer_asthma_to_ad_auroc": 0.877222,
+      "transfer_ad_to_asthma_auprc": 0.117274,
+      "transfer_ad_to_asthma_auroc": 0.730084,
       "asthma_direction_balanced_accuracy": 0.841837,
       "asthma_direction_auroc": 0.920137,
       "atopic_dermatitis_direction_balanced_accuracy": 0.863095,

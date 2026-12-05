@@ -411,8 +411,10 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
     union_universe = sorted(
         set(bench["diseases"]["asthma"]["universe"]) | set(bench["diseases"]["atopic_dermatitis"]["universe"])
     )
+    all_genome_genes = bench["all_genome_genes"]
     xfer_auprcs = []
     xfer_union_auprcs = []
+    xfer_genome_auprcs = []
     for src, tgt in [("asthma", "atopic_dermatitis"), ("atopic_dermatitis", "asthma")]:
         src_info = bench["diseases"][src]
         tgt_info = bench["diseases"][tgt]
@@ -445,8 +447,24 @@ def evaluate_module(mod, bench: Dict[str, object], seed: int = 42, run_extra_spl
         out[f"transfer_union_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50
         out["oof"][f"transfer_union_{src}_to_{tgt}"] = (y_union, s_union)
         xfer_union_auprcs.append(ap_u)
+
+        # (c) Full-genome zero-shot transfer: all 20,830 genome genes minus overlap_pos
+        te_genome = [g for g in all_genome_genes if g not in overlap_pos]
+        y_genome = np.array([1 if g in tgt_info["pos_genes"] else 0 for g in te_genome], dtype=int)
+        preds_g = mod.score_targets(tgt, te_genome, train_labels=tr_lbl, source_disease=src)
+        s_genome = np.array([preds_g[g] for g in te_genome], dtype=float)
+        ap_g = float(average_precision_score(y_genome, s_genome))
+        au_g = float(roc_auc_score(y_genome, s_genome))
+        top50_g_idx = np.argsort(s_genome)[::-1][:50]
+        src_only_fp50_g = float(np.mean([te_genome[i] in src_only_pos for i in top50_g_idx]))
+        out[f"transfer_genome_{src}_to_{tgt}_auprc"] = ap_g
+        out[f"transfer_genome_{src}_to_{tgt}_auroc"] = au_g
+        out[f"transfer_genome_{src}_to_{tgt}_top50_src_only_fp_rate"] = src_only_fp50_g
+        out["oof"][f"transfer_genome_{src}_to_{tgt}"] = (y_genome, s_genome)
+        xfer_genome_auprcs.append(ap_g)
     out["cross_disease_transfer_auprc"] = float(np.mean(xfer_auprcs))
     out["cross_disease_transfer_union_auprc"] = float(np.mean(xfer_union_auprcs))
+    out["cross_disease_transfer_genome_auprc"] = float(np.mean(xfer_genome_auprcs))
 
     # 3. Modulation Direction 5-fold Stratified CV (Balanced Accuracy at threshold 0.5!)
     dir_baccs = []

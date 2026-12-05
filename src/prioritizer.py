@@ -49,40 +49,47 @@ ACTIVE_CONFIG: Dict[str, object] = {
     "pair_model": "ensemble_v5",
 }
 
-# Compact domain-invariant feature whitelists for zero-shot cross-disease target transfer
-# (excludes static gene-identity fingerprints: ppi_deg*, ppi_clustering, ppi_pagerank_log,
-#  reactome_*, tc_*, non-LOO pw_*, loc_mitochondria/intracellular, hpa_smooth_muscle_tissue,
-#  hpa_global_*, llm_has_pred, llm_axis_*, and cross-disease other_* columns).
-TRANSFER_CORE_NOLIT_COLS: List[str] = [
+# Sign-consistent, de-collided feature blocks for zero-shot cross-disease target transfer
+# (strictly single-disease; excludes static gene-identity fingerprints, sign-flipping HPA
+#  tissue/epithelium/immune & guney_prox_z & prio_*Distribution & ds_expression_atlas,
+#  cross-disease other_* columns, and llm_* columns).
+TRANSFER_DISEASE_NOLIT_COLS: List[str] = [
     # Disease-conditioned genetic / functional evidence
-    "ds_gwas_credible_sets", "ds_gene_burden", "ds_eva", "ds_impc", "ds_expression_atlas",
+    "ds_gwas_credible_sets", "ds_gene_burden", "ds_eva", "ds_impc",
     "dt_genetic_association", "dt_animal_model", "own_genetic_sum",
-    "ev_gwas_count_log", "ev_gwas_max_score", "ev_impc_max_score", "ev_burden_max_score",
-    # Disease-conditioned network propagation & LOO pathway enrichment
-    "rwr_genetic_log", "nbr_gen_mean", "nbr_gen_max", "guney_prox_z",
+    "ev_gwas_count_log", "ev_gwas_sum_log", "ev_gwas_nlp_log", "ev_gwas_max_score",
+    "ev_impc_max_score", "ev_burden_max_score",
+    # Disease-conditioned network propagation, LOO pathways & GEO transcriptomics
+    "rwr_genetic_log", "nbr_gen_mean", "nbr_gen_max",
     "pw_loo_genetic_max", "pw_loo_genetic_mean",
-    # Compact intrinsic druggability, constraint & broad membrane/secreted accessibility
-    "gnomad_pLI", "gnomad_lof_oe", "gnomad_mis_z",
-    "prio_isInMembrane", "prio_isSecreted", "prio_hasPocket",
-    "prio_tissueSpecificity", "prio_celltypeSpecificity",
-    "prio_tissueDistribution", "prio_celltypeDistribution",
-    "tract_sm_druggable_family", "tract_sm_high_quality_pocket", "tract_sm_med_quality_pocket",
-    "tract_ab_uniprot_sigp_or_tmhmm", "tract_ab_go_cc_high_conf",
-    "intrinsic_sm_score", "intrinsic_ab_score", "intrinsic_any_tract_score",
-    "loc_secreted", "loc_plasma_membrane", "loc_multipass_mem", "loc_singlepass_mem",
-    # Disease-evidence x tractability interactions
-    "genetic_x_tract", "rwr_x_tract", "geo_x_tract", "pw_gen_x_tract", "allergic_expr_x_tract",
-]
-
-TRANSFER_HPA_GEO_COLS: List[str] = [
-    "hpa_target_epithelium_mean", "hpa_target_tissue", "hpa_allergic_enrichment_ratio",
-    "hpa_type2_immune_mean", "hpa_innate_myeloid_mean", "hpa_tissue_tau", "hpa_celltype_tau",
     "geo_abs_tstat_primary", "geo_abs_lfc_primary", "geo_nlp_log", "geo_abs_tstat_secondary",
-    "rwr_geo_log", "pw_loo_geo_max",
+    "rwr_geo_log", "nbr_geo_mean", "pw_loo_geo_max",
 ]
 
-TRANSFER_LIT_COLS: List[str] = [
+TRANSFER_DISEASE_LIT_LITE_COLS: List[str] = [
     "ds_europepmc", "rwr_lit_log", "pw_loo_lit_max",
+]
+
+TRANSFER_DISEASE_LIT_FULL_COLS: List[str] = [
+    "ds_europepmc", "rwr_lit_log", "nbr_lit_mean", "nbr_lit_max", "pw_loo_lit_max", "lit_x_genetic",
+]
+
+TRANSFER_TRACT_CLEAN_COLS: List[str] = [
+    "intrinsic_any_tract_score", "intrinsic_sm_score", "intrinsic_ab_score",
+    "tract_sm_druggable_family", "tract_sm_high_quality_pocket",
+    "tract_ab_uniprot_sigp_or_tmhmm", "tract_ab_go_cc_high_conf",
+    "prio_isInMembrane", "prio_tissueSpecificity", "prio_celltypeSpecificity",
+    "gnomad_pLI", "gnomad_mis_z",
+    "hpa_tissue_tau", "hpa_celltype_tau", "loc_plasma_membrane", "loc_multipass_mem",
+]
+
+TRANSFER_INTER_NOLIT_COLS: List[str] = [
+    "genetic_x_tract", "rwr_x_tract", "pw_gen_x_tract", "nbr_gen_x_tract",
+    "geo_x_tract", "rwr_geo_x_tract", "pw_geo_x_tract", "allergic_expr_x_tract",
+]
+
+TRANSFER_INTER_LIT_LITE_COLS: List[str] = [
+    "lit_x_tract", "rwr_lit_x_tract", "pw_lit_x_tract",
 ]
 
 _TRANSFER_INVERT_COLS = {"guney_prox_z", "gnomad_lof_oe"}
@@ -342,6 +349,86 @@ def _load_feature_store() -> None:
             "lit": u_lit, "llm": u_llm, "all_nolit": u_all_nolit, "all": u_all,
         }
 
+    # Dedicated genome-wide transfer-only feature views with derived single-disease interactions
+    # (kept separate from `all_cols`/`mats` so in-disease, direction, and pair models remain bit-for-bit identical).
+    xfer_derived = [
+        "rwr_lit_x_tract", "pw_lit_x_tract", "nbr_lit_x_tract",
+        "nbr_gen_x_tract", "pw_geo_x_tract", "rwr_geo_x_tract",
+    ]
+    xfer_req_base = sorted(
+        (
+            set(TRANSFER_DISEASE_NOLIT_COLS)
+            | set(TRANSFER_DISEASE_LIT_FULL_COLS)
+            | set(TRANSFER_TRACT_CLEAN_COLS)
+            | set(TRANSFER_INTER_NOLIT_COLS)
+            | set(TRANSFER_INTER_LIT_LITE_COLS)
+        )
+        - set(xfer_derived)
+    )
+    xfer_cols = xfer_req_base + xfer_derived
+    xfer_c2i = {c: i for i, c in enumerate(xfer_cols)}
+    xfer_raw: Dict[str, np.ndarray] = {}
+    xfer_tail: Dict[str, np.ndarray] = {}
+    xfer_spz: Dict[str, np.ndarray] = {}
+    xfer_spz_d_tail: Dict[str, np.ndarray] = {}
+    for dis in ("asthma", "atopic_dermatitis"):
+        bm = mats[dis]
+        n_rows = bm.shape[0]
+        tract = bm[:, col_to_idx["intrinsic_any_tract_score"]]
+        derived_block = np.column_stack([
+            bm[:, col_to_idx["rwr_lit_log"]] * tract,
+            bm[:, col_to_idx["pw_loo_lit_max"]] * tract,
+            bm[:, col_to_idx["nbr_lit_max"]] * tract,
+            bm[:, col_to_idx["nbr_gen_max"]] * tract,
+            bm[:, col_to_idx["pw_loo_geo_max"]] * tract,
+            bm[:, col_to_idx["rwr_geo_log"]] * tract,
+        ])
+        xm = np.hstack([bm[:, [col_to_idx[c] for c in xfer_req_base]], derived_block]).astype(np.float64)
+        xm = np.nan_to_num(xm, nan=0.0, posinf=0.0, neginf=0.0)
+        xfer_raw[dis] = xm
+
+        xmu = xm.mean(axis=0, keepdims=True)
+        xsd = xm.std(axis=0, keepdims=True)
+        xsd = np.where(xsd > 1e-8, xsd, 1.0)
+        xmz = np.clip((xm - xmu) / xsd, -6.0, 6.0)
+
+        xt = np.zeros_like(xm)
+        xs = np.zeros_like(xm)
+        xsdt = np.zeros_like(xm)
+        for j, cname in enumerate(xfer_cols):
+            col = xm[:, j]
+            if float(np.std(col)) < 1e-10:
+                continue
+            if cname in _TRANSFER_BINARY_COLS:
+                xt[:, j] = col
+                xs[:, j] = col
+                xsdt[:, j] = col
+                continue
+            v = -col if cname in _TRANSFER_INVERT_COLS else col
+            z_frac = float(np.mean(col == 0.0))
+            cmin = float(np.min(col))
+            rk = stats.rankdata(v, method="average") / float(n_rows + 1)
+            tv = -np.log10(np.clip(1.0 - rk, 1.0 / (n_rows + 1), 1.0))
+            if cmin >= -1e-12 and z_frac >= 0.15 and cname not in _TRANSFER_INVERT_COLS:
+                nz = col > 0.0
+                xt[:, j] = np.where(nz, tv, 0.0)
+                n_nz = int(np.sum(nz))
+                if n_nz > 1:
+                    rk_nz = stats.rankdata(col[nz], method="average") / float(n_nz + 1)
+                    spz_v = 0.5 + 2.0 * rk_nz
+                    xs[nz, j] = spz_v
+                    xsdt[nz, j] = spz_v
+                elif n_nz == 1:
+                    xs[nz, j] = 1.5
+                    xsdt[nz, j] = 1.5
+            else:
+                xt[:, j] = tv
+                xs[:, j] = xmz[:, j]
+                xsdt[:, j] = tv
+        xfer_tail[dis] = xt
+        xfer_spz[dis] = xs
+        xfer_spz_d_tail[dis] = xsdt
+
     _CACHE["tables"] = tables
     _CACHE["all_genes"] = all_genes
     _CACHE["gene_to_idx"] = gene_to_idx
@@ -351,6 +438,11 @@ def _load_feature_store() -> None:
     _CACHE["mats_z"] = mats_z
     _CACHE["mats_tail"] = mats_tail
     _CACHE["mats_spz"] = mats_spz
+    _CACHE["xfer_c2i"] = xfer_c2i
+    _CACHE["xfer_raw"] = xfer_raw
+    _CACHE["xfer_tail"] = xfer_tail
+    _CACHE["xfer_spz"] = xfer_spz
+    _CACHE["xfer_spz_d_tail"] = xfer_spz_d_tail
     _CACHE["unsup_scores"] = unsup_scores
     _CACHE["loaded"] = True
 
@@ -631,29 +723,27 @@ def _score_targets_transfer(
     test_genes: List[str],
     train_labels: Dict[str, int],
 ) -> Dict[str, float]:
-    """Domain-aligned, low-variance geometric-probability multi-view ensemble for zero-shot transfer."""
-    c2i: Dict[str, int] = _CACHE["col_to_idx"]  # type: ignore[assignment]
+    """Evidence-factorized, sign-consistent multi-family ensemble for zero-shot transfer."""
+    xc2i: Dict[str, int] = _CACHE["xfer_c2i"]  # type: ignore[assignment]
     mode = str(ACTIVE_CONFIG.get("mode", "full"))
     use_lit = bool(ACTIVE_CONFIG.get("use_literature", True))
-    use_llm = bool(ACTIVE_CONFIG.get("use_llm", True))
     use_align = bool(ACTIVE_CONFIG.get("domain_align_transfer", True))
 
     train_genes = sorted(train_labels.keys())
     y_train = np.array([int(train_labels[g]) for g in train_genes], dtype=int)
-    min_leaf = min(10, max(1, len(y_train) // 4))
-
-    view_main = "mats_tail" if use_align else "mats"
-    view_spz = "mats_spz" if use_align else "mats"
+    min_leaf_et = min(10, max(1, len(y_train) // 4))
+    min_leaf_hgb = min(25, max(1, len(y_train) // 4))
 
     # Single-modality ablation fallback (genetics_only, expression_only, network_only, metadata_only)
     if mode != "full":
+        view_ab = "mats_tail" if use_align else "mats"
         col_idx = _select_target_feature_indices(is_transfer=True)
-        X_tr = _extract_view_matrix(view_main, src_dis, train_genes, col_idx)
-        X_te = _extract_view_matrix(view_main, target_dis, test_genes, col_idx)
+        X_tr = _extract_view_matrix(view_ab, src_dis, train_genes, col_idx)
+        X_te = _extract_view_matrix(view_ab, target_dis, test_genes, col_idx)
         et = ExtraTreesClassifier(
             n_estimators=260,
             max_depth=6,
-            min_samples_leaf=min_leaf,
+            min_samples_leaf=min_leaf_et,
             max_features="sqrt",
             random_state=42,
             n_jobs=1,
@@ -662,19 +752,23 @@ def _score_targets_transfer(
         probs = et.predict_proba(X_te)[:, 1]
         return {g: float(s) for g, s in zip(test_genes, probs)}
 
-    # Exclude llm_priority during zero-shot transfer (1,222-gene selection pool used cross-disease genetics)
-    s1_cols = [c for c in TRANSFER_CORE_NOLIT_COLS if c in c2i]
-    s6_cols = [c for c in (TRANSFER_CORE_NOLIT_COLS + TRANSFER_HPA_GEO_COLS) if c in c2i]
-    s3_cols = [c for c in (TRANSFER_CORE_NOLIT_COLS + TRANSFER_LIT_COLS) if c in c2i]
+    v_spz = "xfer_spz" if use_align else "xfer_raw"
+    v_spz_dt = "xfer_spz_d_tail" if use_align else "xfer_raw"
+    v_tail = "xfer_tail" if use_align else "xfer_raw"
 
-    def _fit_et_view(cols: List[str], view_key: str, seed: int) -> np.ndarray:
-        c_idx = [c2i[c] for c in cols]
+    nl_cols = TRANSFER_DISEASE_NOLIT_COLS + TRANSFER_TRACT_CLEAN_COLS + TRANSFER_INTER_NOLIT_COLS
+    ll_cols = nl_cols + TRANSFER_DISEASE_LIT_LITE_COLS + TRANSFER_INTER_LIT_LITE_COLS
+    ev_nl_cols = TRANSFER_DISEASE_NOLIT_COLS
+    ev_all_cols = TRANSFER_DISEASE_NOLIT_COLS + TRANSFER_DISEASE_LIT_FULL_COLS
+
+    def _fit_et(cols: List[str], view_key: str, seed: int) -> np.ndarray:
+        c_idx = [xc2i[c] for c in cols]
         X_tr = _extract_view_matrix(view_key, src_dis, train_genes, c_idx)
         X_te = _extract_view_matrix(view_key, target_dis, test_genes, c_idx)
         clf = ExtraTreesClassifier(
             n_estimators=320,
             max_depth=6,
-            min_samples_leaf=min_leaf,
+            min_samples_leaf=min_leaf_et,
             max_features="sqrt",
             random_state=seed,
             n_jobs=1,
@@ -682,25 +776,49 @@ def _score_targets_transfer(
         clf.fit(X_tr, y_train)
         return clf.predict_proba(X_te)[:, 1]
 
-    p_s1_tail = _fit_et_view(s1_cols, view_main, seed=42)
-    p_s6_tail = _fit_et_view(s6_cols, view_main, seed=137)
+    def _fit_hgb(cols: List[str], view_key: str, seed: int) -> np.ndarray:
+        c_idx = [xc2i[c] for c in cols]
+        X_tr = _extract_view_matrix(view_key, src_dis, train_genes, c_idx)
+        X_te = _extract_view_matrix(view_key, target_dis, test_genes, c_idx)
+        clf = HistGradientBoostingClassifier(
+            max_iter=120,
+            learning_rate=0.035,
+            max_depth=3,
+            max_leaf_nodes=8,
+            min_samples_leaf=min_leaf_hgb,
+            l2_regularization=20.0,
+            max_features=0.55,
+            early_stopping=False,
+            random_state=seed,
+        )
+        clf.fit(X_tr, y_train)
+        return clf.predict_proba(X_te)[:, 1]
+
+    p_nl_et_dt = _fit_et(nl_cols, v_spz_dt, seed=42)
+    p_nl_et_sp = _fit_et(nl_cols, v_spz, seed=137)
+    p_nl_hgb_dt = _fit_hgb(nl_cols, v_spz_dt, seed=42)
 
     if use_lit:
-        p_s3_tail = _fit_et_view(s3_cols, view_main, seed=2024)
-        p_s3_spz = _fit_et_view(s3_cols, view_spz, seed=7)
-        # Bounded geometric-mean probability blend across literature-free & literature-lite aligned views
+        p_ll_et_sp = _fit_et(ll_cols, v_spz, seed=2024)
+        p_ll_hgb_sp = _fit_hgb(ll_cols, v_spz, seed=137)
+        p_ev_all = _fit_et(ev_all_cols, v_tail, seed=99)
         log_p = (
-            0.30 * np.log(np.clip(p_s1_tail, 1e-4, 1.0))
-            + 0.25 * np.log(np.clip(p_s6_tail, 1e-4, 1.0))
-            + 0.25 * np.log(np.clip(p_s3_tail, 1e-4, 1.0))
-            + 0.20 * np.log(np.clip(p_s3_spz, 1e-4, 1.0))
+            0.26 * np.log(np.clip(p_nl_et_dt, 1e-4, 1.0))
+            + 0.24 * np.log(np.clip(p_nl_et_sp, 1e-4, 1.0))
+            + 0.16 * np.log(np.clip(p_nl_hgb_dt, 1e-4, 1.0))
+            + 0.16 * np.log(np.clip(p_ll_et_sp, 1e-4, 1.0))
+            + 0.12 * np.log(np.clip(p_ll_hgb_sp, 1e-4, 1.0))
+            + 0.06 * np.log(np.clip(p_ev_all, 1e-4, 1.0))
         )
     else:
-        p_s1_spz = _fit_et_view(s1_cols, view_spz, seed=7)
+        p_nl_hgb_sp = _fit_hgb(nl_cols, v_spz, seed=137)
+        p_ev_nl = _fit_et(ev_nl_cols, v_tail, seed=7)
         log_p = (
-            0.42 * np.log(np.clip(p_s1_tail, 1e-4, 1.0))
-            + 0.35 * np.log(np.clip(p_s6_tail, 1e-4, 1.0))
-            + 0.23 * np.log(np.clip(p_s1_spz, 1e-4, 1.0))
+            0.34 * np.log(np.clip(p_nl_et_dt, 1e-4, 1.0))
+            + 0.30 * np.log(np.clip(p_nl_et_sp, 1e-4, 1.0))
+            + 0.16 * np.log(np.clip(p_nl_hgb_dt, 1e-4, 1.0))
+            + 0.14 * np.log(np.clip(p_nl_hgb_sp, 1e-4, 1.0))
+            + 0.06 * np.log(np.clip(p_ev_nl, 1e-4, 1.0))
         )
 
     scores = np.exp(log_p)
