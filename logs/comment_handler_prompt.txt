@@ -5,75 +5,69 @@ You are working on an existing research project. The user has provided feedback 
                               USER FEEDBACK / DIRECTIONS
 ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-# AutoResearch Proposal
+Replace the small/older local open-weights model (`Qwen/Qwen2.5-7B-Instruct`)
+inside the experiments with the latest frontier model via the Antigravity CLI
+(`agy -p`), rerun all downstream experiments/ablations/dossiers/figures, and
+update `REPORT.md` and `clinical_finding.md` (do NOT touch sealed
+`scoring/eval.py` or `scoring/targets.json`):
 
-## Target
-Experiment-stage modification only.
+1. **Archive prior Qwen2.5-7B outputs for head-to-head comparison:**
+   - Copy `artifacts/features/llm_blinded_features.parquet` to
+     `artifacts/features/llm_blinded_features_qwen25_7b.parquet` (if not
+     already archived) and copy `results/epistemic_blinding_audit.json` /
+     `.csv` to `*_qwen25_7b.*` so we keep an exact head-to-head ablation
+     comparing `agy` (latest frontier) vs. `Qwen/Qwen2.5-7B-Instruct` vs.
+     `no-LLM`.
 
-## Previous attempts from this node
-- **Attempt 1 (`attempt_1`, child SHA `9b9baa5455dae84da92175a8ce76e160e65a14e8`, REJECTED):** Proposed rebuilding `artifacts/features/pair_graph_cache.npz` from raw STRING, Reactome, and four raw GEO cohort expression matrices, adding nested node-grouped inner CV inside `score_target_pairs`, expanding `src/local_eval.py`, and regenerating full ablations, dossiers, figures, and `REPORT.md`. The comment handler timed out at `7201.9s` (`success: false`) before landing changes, leaving all four scored metrics identical to parent `3f45770c714b4e5306f1666e51d02003cb9c291f` (`synergy_pair_auprc = 0.46936`, `cross_disease_transfer_auprc = 0.125236`, `single_target_auprc = 0.536494`, `modulation_direction_balanced_accuracy = 0.852466`).
-- **Key lesson for Attempt 2:** The scientific diagnosis on `score_target_pairs` remains the highest-ROI, zero-regression-risk lever (`atopic_dermatitis_synergy_auprc = 0.373652` and `asthma_synergy_auprc = 0.565067` lag well behind their strong AUROCs of `0.819117` and `0.877101`, while leaving `score_targets` and `predict_modulation_direction` untouched guarantees zero regression on the tight `+0.005236` `cross_disease_transfer_auprc` margin). However, Attempt 2 must stay **tightly scoped and fast**: do **not** re-parse raw GEO/STRING/Reactome files, do **not** rebuild `pair_graph_cache.npz` with dense matrices, do **not** run nested inner CV inside `score_target_pairs` at inference time, and do **not** spend runtime regenerating dossiers, figures, or unrelated full-pipeline tables.
+2. **Upgrade `src/run_blinded_llm.py` to use `agy -p` (no GPU needed):**
+   - Invoke `/net/spaces/scratch/chenhao/bin/agy -p --output-format text --dangerously-skip-permissions`
+     (using `agy`'s latest default frontier model; `/home/chenhao/.gemini/antigravity-cli`
+     is mounted on both login and DSI compute nodes, so you can submit a
+     CPU Slurm job `--partition=general --cpus-per-task=8 --mem=16G` or run
+     with bounded concurrency).
+   - Batch 20–30 anonymized (`Gene_XXXX`) gene cards per `agy -p` call
+     requesting strict JSON array output (with automatic retry on parse
+     failure, `ThreadPoolExecutor(max_workers=4..6)`, and incremental
+     checkpointing to `artifacts/features/llm_blinded_agy_cache.jsonl` so
+     interrupted runs resume cleanly).
+   - Score the full unsupervised non-clinical candidate pool (1,222 Asthma +
+     1,222 AD, including all 30 asthma DPGs) under strict Cuccarese epistemic
+     blinding (`Gene_XXXX`, zero clinical/ChEMBL/drug features), AND run the
+     controlled 150-gene A/B epistemic blinding audit (blinded `Gene_XXXX`
+     vs. unblinded real HGNC symbols).
+   - Strengthen the blinded mechanistic reasoning prompt so `agy -p`
+     explicitly evaluates genetic LoF burden direction (`OR < 1` protective
+     LoF favoring inhibition vs. `OR > 1` pathogenic LoF favoring activation
+     or careful evaluation of negative-feedback regulators like SOCS/CISH
+     and lipid enzymes like SCD), tissue dysregulation direction, and
+     pathway biology, outputting rich, non-generic 1–2 sentence rationales.
+   - Save the new `agy` outputs to `artifacts/features/llm_blinded_features.parquet`
+     (matching the exact column schema expected by `src/prioritizer.py`,
+     `src/generate_dossiers.py`, and `scoring/eval.py`) and
+     `results/epistemic_blinding_audit.json` / `.csv`.
 
-## Proposed modification
-Perform a fast, self-contained upgrade strictly to **`score_target_pairs`** in `src/prioritizer.py` (supported by expanded hard-negative synergy benchmarks in `src/local_eval.py`) that eliminates top-rank false positives caused by hub-degree confounding, small-sample tree spikes (especially on AD's ~43 positive training pairs/fold), and uncalibrated probability-space averaging—computing all new relational pair features **on-the-fly via fast vectorized NumPy/SciPy operations directly from the already-loaded `artifacts/features/pair_graph_cache.npz` and `artifacts/features/gene_features_{disease}.parquet`**.
+3. **Optimize how `agy` frontier features integrate into `src/prioritizer.py` (strictly leak-free):**
+   - Re-run the full benchmark, ablation, and verification suite
+     (`src/run_iterations_and_ablations.py`, `src/verify_protocol.py`).
+   - Keep zero leakage violations (`leakage_violations == []`), zero
+     regression on cross-disease transfer (`is_transfer=True` remains
+     strictly leak-free) and `Ensemble-v6` synergy pairs, and check whether
+     improved `agy` blinded priority & `p_inhibit` features improve
+     single-target AUPRC, modulation-direction balanced accuracy (especially
+     resolving metabolic/enzyme direction tension like `SCD`), and held-out
+     DPG positive-control recovery (`SLC27A3`, `SCD`, `CHRM3`).
+   - Record an explicit side-by-side ablation comparing `no-LLM` vs.
+     `Qwen2.5-7B-Instruct` vs. `agy` (latest frontier) in
+     `results/ablation_results.json`.
 
-### Concrete implementation steps
-1. **Expand hard-negative per-disease synergy stress tests in `src/local_eval.py` (first, before modeling changes):**
-   - Add high-ratio, clinically matched, and degree-matched synergy benchmarks reported **separately for Asthma, Atopic Dermatitis, and their mean**:
-     - `hard_clin10x_td` and `hard_clin20x_td` (target-disjoint CV with 10:1 and 20:1 degree/prevalence-matched negatives drawn strictly from clinical targets),
-     - `hard_pool10x_td` (target-disjoint CV with 10:1 negatives from clinical + top-300 associated targets),
-     - `hard_clin10x_strat` and `hard_pool10x_strat` (stratified 5-fold CV under the same hard-negative pools),
-     - alongside the existing `easy_univ_5x` check.
-   - Use the **mean of hard-negative target-disjoint and stratified AUPRCs (with special attention to Atopic Dermatitis)**—rather than the saturated `0.9759` easy 5:1 benchmark—as the selection criterion for all changes below.
-2. **Add fast on-the-fly degree-corrected & biological compatibility pair features in `src/prioritizer.py` (zero raw-dataset parsing, zero `.npz` rebuild):**
-   - Inspect the exact arrays already stored in `artifacts/features/pair_graph_cache.npz` and `artifacts/features/gene_features_{disease}.parquet`, and compute the following strictly leak-free, order-invariant `(a, b) == (b, a)` features in vectorized NumPy/SciPy strictly for the requested pair indices `(ia, ib)`:
-     - **Degree-corrected PPI coupling & disease-bridging (from existing sparse PPI matrix in `pair_graph_cache.npz` + `rwr` in `gene_features_{disease}.parquet`):**
-       - Normalized-adjacency 1-hop (`A_norm[ia, ib]`) and 2-hop diffusion (`(A_norm[ia].multiply(A_norm[ib])).sum(axis=1)` where `A_norm = D^{-1/2} A D^{-1/2}`), computed via sparse row-wise products in milliseconds (never forming a dense `20830 x 20830` matrix),
-       - Configuration-model degree-corrected shared-neighbor PMI `log((shared + 0.5) / (E + 0.5))` and z-score `(shared - E) / sqrt(E + 1.0)` with `E = deg_a * deg_b / (2 * M)`,
-       - Disease-RWR-weighted 2-hop bridge specificity weighting shared neighbors $u$ by `rwr_d(u) / deg(u)`.
-     - **Information-Content (IC) weighted Reactome specificity (from existing sparse gene-by-pathway matrix in `pair_graph_cache.npz`):**
-       - Precompute pathway IC `ic_p = -log(|p| / N)` once inside `_load_feature_store()` (< 0.1s), then compute vectorized **IC-weighted cosine/Jaccard overlap**, **max shared pathway IC (Resnik)**, **Lin IC similarity**, and **specific-vs-generic convergence-divergence** (penalizing pairs that only share giant generic pathways such as broad immune/signal-transduction terms where Szymkiewicz–Simpson saturates at `1.0`).
-     - **Unsupervised modulation-direction & modality pairing compatibility (from existing leak-free columns in `gene_features_{disease}.parquet`):**
-       - Using strictly non-clinical unsupervised direction priors (`p_dir_a`, `p_dir_b` already derived without clinical labels in `src/prioritizer.py`), add `p_both_inhibit`, `p_both_activate`, `p_opposite_dir`, and `p_opposite_dir * dual_compartment_comp` (capturing opposite-direction barrier-activation + immune-inhibition synergy),
-       - Add symmetric expression & druggability-modality complementarity (`min(|geo_log2fc_a|, |geo_log2fc_b|)`, `geo_log2fc_a * geo_log2fc_b`, `sqrt(rwr_a * rwr_b)`, and small-molecule × antibody complementarity `max(sm_a * ab_b, ab_a * sm_b)`).
-   - Ablate the 11 existing single-target marginal summaries (`u_all`, `u_gen`, `u_tr`, `u_geo`, `u_lit`) vs. keeping only compact symmetric disease-relevance floor/balance summaries so clinical-pool negative pairs are not pushed to the top by single-target popularity.
-3. **Replace small-sample tree-heavy probability blending with variance-stabilized, hub-debiased, standardized-logit modeling in `score_target_pairs`:**
-   - **Outlier compression (fit strictly on `train_pair_labels`):** Apply `QuantileTransformer(output_distribution="normal", n_quantiles=min(100, n_train), random_state=42)` or `PowerTransformer(method="yeo-johnson")` + `StandardScaler` fit strictly on the training pairs so heavy-tailed hub graph features cannot dominate linear logits.
-   - **Hub-star debiasing via inverse-node-frequency positive weighting (fit strictly from `train_pair_labels`):** Compute positive node occurrence counts `c_+(g)` strictly inside `train_pair_labels` and weight positive training pairs by `w(a, b) = (c_+(a) * c_+(b))^{-alpha}` (normalized to preserve mean positive weight = 1). Sweep `alpha in {0.0, 0.20, 0.35, 0.50}` in offline Slurm ablations so a few high-degree hub targets in AD (~43 positives/fold) do not dominate the decision boundary.
-   - **Low-variance smooth + conservative-tree ensemble (fixed hyperparameters selected offline via Slurm — NO slow nested inner CV at inference time):**
-     - Strongly regularized L2/ElasticNet `LogisticRegression` (calibrated/balanced on variance-stabilized features),
-     - A smooth non-linear RBF-kernel learner (`SVC(kernel="rbf", C=..., gamma="scale")` decision function or `Nystroem(kernel="rbf", random_state=42) + LogisticRegression`) to capture conjunctive synergy interactions smoothly without axis-aligned leaf-memorization spikes on ~43 positives,
-     - Ultra-conservative shallow trees (`ExtraTreesClassifier(max_depth=3..4, min_samples_leaf=10..15)` and/or `HistGradientBoostingClassifier(max_depth=2, max_leaf_nodes=4..5, min_samples_leaf=15, l2_regularization=20.0..30.0)`), replacing the noisier `depth=5, min_samples_leaf=6` ET/RF trees.
-   - **Inductive standardized log-odds blending:** Convert each base learner's output into log-odds / decision-function space, standardize each learner using **training-fold mean and std only** (strictly inductive and batch-independent), and blend with an upgraded degree-corrected relational unsupervised prior (`unsup_pair_v2`, weight ablated in `{0.0, 0.05, 0.10, 0.15}`).
-   - **Strict protocol & speed invariants:** Preserve exact `(a, b) == (b, a)` order invariance (canonical indexing `(min(ia, ib), max(ia, ib))`), determinism, offline safety, zero disk side effects, and fast execution (target `< 2s` per disease fold so total scoring stays well under budget).
-4. **Compute backend discipline (`dsi-slurm-native`) & lean wall-clock execution:**
-   - Comment mode **MUST** read `.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance for every compute step.
-   - The login node is strictly for orchestration, code edits, and reporting only. Do **not** run training, evaluation, model selection, benchmarking, smoke tests, or protocol verification on the login node.
-   - Run all compute via 2–3 fast CPU `sbatch` Slurm jobs (each writing Slurm logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`):
-     1. Baseline hard-negative synergy evaluation (`src/local_eval.py`),
-     2. Targeted ablation & hyperparameter selection sweep for the `score_target_pairs` upgrades above,
-     3. Final strict protocol verification (`src/verify_protocol.py` confirming `ALL_CHECKS_PASSED`) and final `src/local_eval.py` confirmation of zero regressions on single-target, transfer, and direction metrics.
-   - Skip regenerating LLM features, Europe PMC dossiers, figures, and heavy full-bootstrap ablation suites unless all core edits and protocol checks have already finished with ample time remaining.
-
-## Keep fixed
-- Do not rerun resource finding.
-- Do not modify scoring/interface.md.
-- Do not read or modify hidden scoring files.
-- Keep the research question fixed.
-- Keep `score_targets` (both in-disease and zero-shot cross-disease transfer) and `predict_modulation_direction` in `src/prioritizer.py` completely unchanged so `single_target_auprc`, `cross_disease_transfer_auprc`, and `modulation_direction_balanced_accuracy` have zero regression risk.
-- Do not rebuild `artifacts/features/gene_features_*.parquet`, `artifacts/features/llm_blinded_features.parquet`, or re-parse raw GEO/STRING/Reactome datasets.
-- Preserve all strict anti-leakage, determinism, offline-safety, pair-symmetry `(a, b) == (b, a)`, and `importlib.util` invariants in `scoring/interface.md`.
-
-## Expected artifacts to update
-- `src/prioritizer.py` (`score_target_pairs`, its on-the-fly pair feature computation helper, and lightweight cached vector precomputation inside `_load_feature_store()` only)
-- `src/local_eval.py` (expanded per-disease hard-negative clinical-pool & target-disjoint synergy stress tests)
-- `results/protocol_verification.json` (regenerated via `src/verify_protocol.py` on Slurm) and `results/metrics.json` (updated synergy metrics if fast)
-- Slurm job logs and `job.json` records under `dsi-slurm-artifacts/<JOB_ID>/`
-
-## Success expectation
-- **`synergy_pair_auprc` (primary target):** Expected to improve meaningfully above its current `0.46936` (target `0.45`, gap `+0.01936`, baseline `0.32977`), with the largest gain in `atopic_dermatitis_synergy_auprc` (currently `0.373652` vs. AUROC `0.819117`) and solid gains in `asthma_synergy_auprc` (currently `0.565067` vs. AUROC `0.877101`) by eliminating hub-degree top-rank false positives, downweighting hub-star repetition in small-sample training folds, replacing noisy `depth=5, leaf=6` tree probability spikes with smooth RBF-kernel + variance-stabilized linear + ultra-conservative shallow-tree standardized-logit blending, and adding IC-weighted Reactome and direction-compatibility relational signals.
-- **`single_target_auprc` (`0.536494`, target `0.22`), `cross_disease_transfer_auprc` (`0.125236`, target `0.12`), and `modulation_direction_balanced_accuracy` (`0.852466`, target `0.78`):** Expected to remain **exactly unchanged** (zero regression risk), because `score_targets` and `predict_modulation_direction` are kept fixed.
-- **Zero leakage violations** (`leakage_violations: []`), `ALL_CHECKS_PASSED` in `src/verify_protocol.py`, and fast completion well within wall-clock limits.
+4. **Regenerate Dossiers, Figures, `REPORT.md`, and `clinical_finding.md`:**
+   - Re-run `src/generate_dossiers.py` and `src/make_figures.py` with the
+     new `agy` mechanistic scores and rationales (retaining 100% Europe PMC
+     verified citations).
+   - Update `REPORT.md` and `clinical_finding.md` so all numbers, target
+     rationales, A/B blinding audit results, and the `agy` vs. `Qwen2.5-7B`
+     comparison match the newly generated artifacts exactly.
+   - Do NOT touch `scoring/eval.py` or `scoring/targets.json`.
 
 
 

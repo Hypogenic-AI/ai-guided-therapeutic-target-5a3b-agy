@@ -146,6 +146,10 @@ LLM_COLS = [
     "llm_axis_epithelial_barrier", "llm_axis_type2_immune", "llm_axis_innate_immune",
     "llm_axis_smooth_muscle_neuro", "llm_axis_lipid_metabolic", "llm_axis_other",
 ]
+LLM_DERIVED_COLS = [
+    "llm_x_tract", "llm_priority_centered", "llm_p_inhibit_logit",
+    "llm_x_gen", "llm_x_rwr", "llm_x_geo",
+]
 
 DIR_FEATURE_COLS = [
     # Genetic Direction-of-Effect & DPG burden direction
@@ -277,8 +281,16 @@ def _load_feature_store() -> None:
             for c in LLM_COLS[3:]:
                 df[c] = 0.0
 
-        # Blinded LLM x tractability interaction
-        df["llm_x_tract"] = df["llm_priority"] * df["intrinsic_any_tract_score"] * df["llm_has_pred"]
+        # Blinded LLM derived zero-centered & multi-modal interaction features (excluded from transfer)
+        hp = df["llm_has_pred"].to_numpy(dtype=float)
+        pr = df["llm_priority"].to_numpy(dtype=float)
+        pi_c = np.clip(df["llm_p_inhibit"].to_numpy(dtype=float), 0.04, 0.96)
+        df["llm_x_tract"] = pr * df["intrinsic_any_tract_score"].to_numpy(dtype=float) * hp
+        df["llm_priority_centered"] = (pr - 0.5) * hp
+        df["llm_p_inhibit_logit"] = np.log(pi_c / (1.0 - pi_c)) * hp
+        df["llm_x_gen"] = pr * df["own_genetic_sum"].to_numpy(dtype=float) * hp
+        df["llm_x_rwr"] = pr * df["rwr_genetic_log"].to_numpy(dtype=float) * hp
+        df["llm_x_geo"] = pr * df["geo_abs_tstat_primary"].to_numpy(dtype=float) * hp
 
         df = df.drop_duplicates("ensembl_id").set_index("ensembl_id")
         tables[dis] = df
@@ -667,7 +679,7 @@ def _select_target_feature_indices(is_transfer: bool = False) -> List[int]:
     if mode == "metadata_only":
         return [i for i, c in enumerate(all_cols) if c.startswith(("gnomad_", "prio_", "tract_", "intrinsic_", "tc_", "loc_"))]
 
-    llm_set = set(LLM_COLS) | {"llm_x_tract"}
+    llm_set = set(LLM_COLS) | set(LLM_DERIVED_COLS)
     keep = []
     for i, c in enumerate(all_cols):
         if not use_lit and c in LIT_COLS:
@@ -714,13 +726,13 @@ def _safe_logit(p: np.ndarray) -> np.ndarray:
     return np.log(pc / (1.0 - pc))
 
 
-def _unsupervised_direction_prior(disease: str, genes: Sequence[str]) -> np.ndarray:
+def _unsupervised_direction_prior(disease: str, genes: Sequence[str], include_llm: Optional[bool] = None) -> np.ndarray:
     """Biologically grounded unsupervised P(inhibit) prior from DoE, GEO DE, pathway polarity, target class, and blinded LLM."""
     _load_feature_store()
     g2i: Dict[str, int] = _CACHE["gene_to_idx"]  # type: ignore[assignment]
     c2i: Dict[str, int] = _CACHE["col_to_idx"]  # type: ignore[assignment]
     mat: np.ndarray = _CACHE["mats"][disease]  # type: ignore[index]
-    use_llm = bool(ACTIVE_CONFIG.get("use_llm", True))
+    use_llm = bool(ACTIVE_CONFIG.get("use_llm", True)) if include_llm is None else bool(include_llm)
 
     def get(gi: int, col: str) -> float:
         return float(mat[gi, c2i[col]]) if col in c2i else 0.0
@@ -1072,25 +1084,29 @@ def predict_modulation_direction(
         "gpcr_gas_vs_gaq", "immune_up_drive", "barrier_down_drive",
         "agonist_class_flag", "antagonist_class_flag",
     ]
-    llm_set = set(LLM_COLS)
+    llm_set = set(LLM_COLS) | set(LLM_DERIVED_COLS)
     base_cols = DIR_FEATURE_COLS + (extra_dir_cols if dir_kind != "ensemble_v1" else [])
-    dir_cols = [c for c in base_cols if c in c2i and (use_llm or c not in llm_set)]
+    # Exclude sparse-coverage llm_* columns from supervised scaling/calibration to avoid
+    # distribution-shift distortion; fuse blinded frontier LLM log-odds via gated Bayesian fusion below.
+    dir_cols = [c for c in base_cols if c in c2i and c not in llm_set]
     col_idx = [c2i[c] for c in dir_cols]
 
-    prior_test = _unsupervised_direction_prior(dis, test_genes)
     if not train_directions or len(set(train_directions.values())) < 2:
-        return {g: float(np.clip(p, 0.0, 1.0)) for g, p in zip(test_genes, prior_test)}
+        prior_unsup = _unsupervised_direction_prior(dis, test_genes, include_llm=use_llm)
+        return {g: float(np.clip(p, 0.0, 1.0)) for g, p in zip(test_genes, prior_unsup)}
 
     train_genes = sorted(train_directions.keys())
     y_train = np.array([int(train_directions[g]) for g in train_genes], dtype=int)
     n_pos = int(np.sum(y_train == 1))
     n_neg = int(np.sum(y_train == 0))
     if n_pos < 2 or n_neg < 2:
-        return {g: float(np.clip(p, 0.0, 1.0)) for g, p in zip(test_genes, prior_test)}
+        prior_unsup = _unsupervised_direction_prior(dis, test_genes, include_llm=use_llm)
+        return {g: float(np.clip(p, 0.0, 1.0)) for g, p in zip(test_genes, prior_unsup)}
 
     X_train_raw = _extract_matrix(dis, train_genes, col_idx)
     X_test_raw = _extract_matrix(dis, test_genes, col_idx)
-    prior_train = _unsupervised_direction_prior(dis, train_genes)
+    prior_train = _unsupervised_direction_prior(dis, train_genes, include_llm=False)
+    prior_test = _unsupervised_direction_prior(dis, test_genes, include_llm=False)
 
     X_train = np.column_stack([X_train_raw, prior_train, _safe_logit(prior_train)])
     X_test = np.column_stack([X_test_raw, prior_test, _safe_logit(prior_test)])
@@ -1178,6 +1194,21 @@ def predict_modulation_direction(
         opt_thr = 0.65 * best_t + 0.35 * 0.50
 
     cal_p = _shift_prob_threshold(raw_test_p, opt_thr)
+    if use_llm:
+        g2i: Dict[str, int] = _CACHE["gene_to_idx"]  # type: ignore[assignment]
+        mat: np.ndarray = _CACHE["mats"][dis]  # type: ignore[index]
+        beta_llm = 0.75
+        fused = np.empty_like(cal_p)
+        for r, (g, pb) in enumerate(zip(test_genes, cal_p)):
+            gi = g2i.get(str(g))
+            if gi is not None and float(mat[gi, c2i["llm_has_pred"]]) > 0.0:
+                p_l = float(np.clip(mat[gi, c2i["llm_p_inhibit"]], 0.04, 0.96))
+                pb_c = float(np.clip(pb, 1e-4, 1.0 - 1e-4))
+                lg = np.log(pb_c / (1.0 - pb_c)) + beta_llm * np.log(p_l / (1.0 - p_l))
+                fused[r] = 1.0 / (1.0 + np.exp(-np.clip(lg, -10.0, 10.0)))
+            else:
+                fused[r] = float(pb)
+        cal_p = fused
     return {g: float(np.clip(p, 0.0, 1.0)) for g, p in zip(test_genes, cal_p)}
 
 

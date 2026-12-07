@@ -187,10 +187,10 @@ def main():
         "drop_cross_on_transfer": True,
         "drop_class_flags_on_transfer": True,
         "drop_dpg_from_supervised": True,
-        "domain_align_transfer": False,
+        "domain_align_transfer": True,
         "target_model": "ensemble_v4",
         "dir_model": "ensemble_v1",
-        "pair_model": "ensemble_v4",
+        "pair_model": "ensemble_v6",
     })
 
     info_df = pd.read_parquet(FEAT_DIR / "gene_info.parquet").set_index("ensembl_id")
@@ -525,11 +525,12 @@ def main():
     ]
     for _, r in dpg_out.iterrows():
         ctrl_tag = " *(Held-out Control)*" if r["is_held_out_control"] else ""
+        rat_clean = str(r["blinded_llm_rationale"]).replace("|", "/").replace("\n", " ")[:220]
         lines.append(
             f"| {r['mechanistic_rank']} | **{r['dpg_symbol']}**{ctrl_tag} | {r['n_trans_datasets']} ({r['trans_datasets']}) "
             f"| {r['ukb_wes_burden_or']:.2f} ({r['ukb_wes_burden_p']:.1e}) | {100*r['genome_wide_percentile']:.1f}% "
             f"| **{r['predicted_direction']}** ({r['p_inhibit']:.2f}) | {r['geo_gse158752_log2fc']:+.2f} "
-            f"| {r['dominant_cell_compartment']} | {str(r['blinded_llm_rationale'])[:90]} | {r['verified_citations']} |"
+            f"| {r['dominant_cell_compartment']} | {rat_clean} | {r['verified_citations']} |"
         )
 
     lines += [

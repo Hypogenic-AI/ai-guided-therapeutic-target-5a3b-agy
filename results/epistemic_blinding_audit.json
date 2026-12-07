@@ -1,83 +1,85 @@
 {
-  "model_id": "Qwen/Qwen2.5-7B-Instruct",
+  "model_id": "agy:Gemini 4 Neon (Low)",
   "n_blinded_total": 2444,
+  "blinded_fallbacks": 0,
+  "unblinded_fallbacks": 0,
   "groups": {
     "ALL": {
       "n": 150,
-      "kendall_tau": 0.6693664998558233,
-      "kendall_p": 1.8562151984584524e-18,
-      "spearman_rho": 0.6867075599124316,
-      "mean_priority_shift": 0.004,
-      "mean_abs_priority_shift": 0.027999999999999994,
-      "wilcoxon_p": 0.5179794823835535,
-      "top10_jaccard": 0.3333333333333333,
-      "direction_flip_rate": 0.22
+      "kendall_tau": 0.8057471065175791,
+      "kendall_p": 8.313597215445872e-47,
+      "spearman_rho": 0.9362032064750906,
+      "mean_priority_shift": 0.0007999999999999983,
+      "mean_abs_priority_shift": 0.049066666666666675,
+      "wilcoxon_p": 0.20668865150542604,
+      "top10_jaccard": 0.5,
+      "direction_flip_rate": 0.1
     },
     "AD_Top": {
       "n": 60,
-      "kendall_tau": 0.45142857142857146,
-      "kendall_p": 0.000525345923521565,
-      "spearman_rho": 0.4514285714285714,
-      "mean_priority_shift": 0.0,
-      "mean_abs_priority_shift": 0.02666666666666666,
-      "wilcoxon_p": 1.0,
-      "top10_jaccard": 0.8181818181818182,
-      "direction_flip_rate": 0.16666666666666666
+      "kendall_tau": 0.7878441662114523,
+      "kendall_p": 1.7292001213508353e-18,
+      "spearman_rho": 0.9108011934141651,
+      "mean_priority_shift": 0.008833333333333332,
+      "mean_abs_priority_shift": 0.042166666666666665,
+      "wilcoxon_p": 0.1653110011437059,
+      "top10_jaccard": 1.0,
+      "direction_flip_rate": 0.11666666666666667
     },
     "Asthma_Top": {
       "n": 60,
-      "kendall_tau": 0.5900441553101241,
-      "kendall_p": 1.935411346896861e-06,
-      "spearman_rho": 0.6058606555215789,
-      "mean_priority_shift": 0.004999999999999999,
-      "mean_abs_priority_shift": 0.02833333333333333,
-      "wilcoxon_p": 0.8160037864358172,
-      "top10_jaccard": 0.5384615384615384,
-      "direction_flip_rate": 0.23333333333333334
+      "kendall_tau": 0.8463820087515476,
+      "kendall_p": 5.5732620170538766e-21,
+      "spearman_rho": 0.9564873781014063,
+      "mean_priority_shift": 0.02083333333333333,
+      "mean_abs_priority_shift": 0.04583333333333333,
+      "wilcoxon_p": 0.002377644169900903,
+      "top10_jaccard": 0.6666666666666666,
+      "direction_flip_rate": 0.13333333333333333
     },
     "DPG": {
       "n": 30,
-      "kendall_tau": 0.7984676193081082,
-      "kendall_p": 3.371415000256028e-06,
-      "spearman_rho": 0.839279106231086,
-      "mean_priority_shift": 0.01,
-      "mean_abs_priority_shift": 0.029999999999999995,
-      "wilcoxon_p": 0.45296640275106703,
+      "kendall_tau": 0.6939328100336083,
+      "kendall_p": 1.0895932483508703e-07,
+      "spearman_rho": 0.8290809086026604,
+      "mean_priority_shift": -0.05533333333333334,
+      "mean_abs_priority_shift": 0.06933333333333333,
+      "wilcoxon_p": 0.0012796189024916601,
       "top10_jaccard": 0.8181818181818182,
-      "direction_flip_rate": 0.3
+      "direction_flip_rate": 0.0
     }
   },
   "held_out_dpg_controls": [
     {
       "symbol": "SCD",
-      "blinded_priority": 0.75,
-      "unblinded_priority": 0.75,
-      "blinded_p_inhibit": 0.45,
-      "unblinded_p_inhibit": 0.45,
+      "blinded_priority": 0.58,
+      "unblinded_priority": 0.56,
+      "blinded_p_inhibit": 0.25,
+      "unblinded_p_inhibit": 0.28,
       "blinded_axis": "lipid_metabolic",
-      "blinded_rationale": "Gene_1137 upregulates airway inflammation, favors inhibition for asthma, likely through lipid metabolic pathways.",
-      "unblinded_rationale": "SCD regulates fatty acid synthesis; asthma risk associated with LoF, suggesting inhibition."
+      "blinded_rationale": "Gene_1137 is an ER fatty-acid/lipogenesis enzyme linked to NR1H2/NR1H3 signaling in airway epithelium, supported by cross-disease genetics (0.49) and risk-increasing WES LoF (OR=1.37). Pathogenic LoF with weak/downregulated severe-asthma expression favors activation.",
+      "unblinded_rationale": "SCD combines cross-disease genetics (0.49), airway epithelial enrichment, and risk-increasing LoF (OR=1.37) with flat-to-downregulated severe asthma expression, indicating protective lipogenic homeostasis that favors activation."
     },
     {
       "symbol": "CHRM3",
-      "blinded_priority": 0.75,
-      "unblinded_priority": 0.75,
-      "blinded_p_inhibit": 0.95,
-      "unblinded_p_inhibit": 0.95,
+      "blinded_priority": 0.78,
+      "unblinded_priority": 0.74,
+      "blinded_p_inhibit": 0.88,
+      "unblinded_p_inhibit": 0.88,
       "blinded_axis": "smooth_muscle_neuro",
-      "blinded_rationale": "Acetylcholine receptor, G-alpha-q pathway; asthma bronchoconstriction, inhibit activation.",
-      "unblinded_rationale": "CHRM3 inhibits smooth muscle contraction, beneficial for bronchodilation in asthma."
+      "blinded_rationale": "Airway smooth-muscle-enriched (3.93, Tau=0.73) G-alpha-q contractile muscarinic GPCR with strong tractability (Ab=0.90) and pathway support (PW_LOO_gen=0.11); established bronchoconstrictive pharmacology strongly mandates antagonism despite single-cohort risk LoF.",
+      "unblinded_rationale": "CHRM3 is a smooth-muscle-enriched G-alpha-q muscarinic receptor; despite single-cohort risk LoF (OR=1.63) and primary downregulation, established Ca2+-driven bronchoconstrictive pharmacology strongly mandates antagonism/inhibition."
     },
     {
       "symbol": "SLC27A3",
-      "blinded_priority": 0.75,
-      "unblinded_priority": 0.55,
-      "blinded_p_inhibit": 0.45,
-      "unblinded_p_inhibit": 0.4,
+      "blinded_priority": 0.8,
+      "unblinded_priority": 0.81,
+      "blinded_p_inhibit": 0.86,
+      "unblinded_p_inhibit": 0.85,
       "blinded_axis": "lipid_metabolic",
-      "blinded_rationale": "Gene_0342 upregulated in airway, protective LoF, involved in lipid metabolism.",
-      "unblinded_rationale": "SLC27A3 upregulated in airway, protective LoF, involved in fatty acid metabolism."
+      "blinded_rationale": "Strong trans-DPG replication (2/4 cohorts, -log10p 4.11) with protective LoF (WES_OR 0.87), GWAS (0.32), and significant primary upregulation (+0.40, t +4.96) in fatty acyl-CoA biosynthesis strongly support inhibiting Gene_0342.",
+      "unblinded_rationale": "SLC27A3 combines GWAS L2G (0.32), 2/4 cohort protective LoF (OR=0.87), strong network proximity (RWR=1.51), and robust primary airway upregulation (log2FC=+0.40), strongly supporting fatty acyl-CoA synthetase inhibition."
     }
   ],
-  "elapsed_sec": 321.43
+  "elapsed_sec": 1868.38
 }

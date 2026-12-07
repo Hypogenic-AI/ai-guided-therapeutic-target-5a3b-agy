@@ -39,9 +39,10 @@ def fig1_ablation_and_benchmarks():
         ("network_only", "STRING + Reactome Only"),
         ("baseline_ref", "Reference Baseline"),
         ("multiomic_nolit", "Multi-Omic (No Lit/LLM)"),
-        ("multiomic_nolit_llm", "Multi-Omic + Blinded LLM"),
+        ("multiomic_nolit_llm", "Multi-Omic + agy LLM"),
         ("multiomic_lit_nollm", "Multi-Omic + Lit (No LLM)"),
-        ("full_ai_guided", "Full AI-Guided (Ours)"),
+        ("full_qwen25_7b", "Full + Qwen2.5-7B"),
+        ("full_ai_guided", "Full + agy Frontier (Ours)"),
     ]
     keys = [k for k, _ in order if k in abl]
     labels = [lbl for k, lbl in order if k in abl]
@@ -80,14 +81,14 @@ def fig1_ablation_and_benchmarks():
 
     # Panel C: Modulation Direction Balanced Accuracy
     ax = axes[1, 0]
-    d_keys = [k for k in ["majority_inhibit", "geo_sign_only", "baseline_ref", "multiomic_nolit", "multiomic_nolit_llm", "full_ai_guided"] if k in abl]
+    d_keys = [k for k in ["majority_inhibit", "geo_sign_only", "baseline_ref", "multiomic_lit_nollm", "full_qwen25_7b", "full_ai_guided"] if k in abl]
     d_lbls = {
         "majority_inhibit": "Majority Class",
         "geo_sign_only": "GEO log2FC Sign",
         "baseline_ref": "Reference Baseline",
-        "multiomic_nolit": "Multi-Omic (No LLM)",
-        "multiomic_nolit_llm": "Multi-Omic + Blinded LLM",
-        "full_ai_guided": "Full AI-Guided (Ours)",
+        "multiomic_lit_nollm": "Multi-Omic (No LLM)",
+        "full_qwen25_7b": "Full + Qwen2.5-7B",
+        "full_ai_guided": "Full + agy Frontier (Ours)",
     }
     xd = np.arange(len(d_keys))
     da = [abl[k]["asthma_dir_balanced_accuracy"] for k in d_keys]
@@ -104,14 +105,15 @@ def fig1_ablation_and_benchmarks():
 
     # Panel D: Synergistic Target-Pair AUPRC
     ax = axes[1, 1]
-    p_keys = [k for k in ["pair_additive", "pair_cheng_sab", "pair_pathway", "baseline_ref", "multiomic_nolit", "full_ai_guided"] if k in abl]
+    p_keys = [k for k in ["pair_additive", "pair_cheng_sab", "pair_pathway", "baseline_ref", "multiomic_lit_nollm", "full_qwen25_7b", "full_ai_guided"] if k in abl]
     p_lbls = {
         "pair_additive": "Additive Single Score",
         "pair_cheng_sab": "Cheng s_AB Proximity",
         "pair_pathway": "Reactome Pathway",
         "baseline_ref": "Reference Baseline",
-        "multiomic_nolit": "Dual-Compartment (No Lit)",
-        "full_ai_guided": "Full AI-Guided Synergy",
+        "multiomic_lit_nollm": "Ensemble-v6 (No LLM)",
+        "full_qwen25_7b": "Ensemble-v6 + Qwen2.5-7B",
+        "full_ai_guided": "Ensemble-v6 + agy Frontier",
     }
     xp = np.arange(len(p_keys))
     pa = [abl[k]["asthma_synergy_pair_auprc"] for k in p_keys]
@@ -231,12 +233,13 @@ def fig3_epistemic_blinding():
         "SLC27A3": (8, -12),
         "SCD": (-34, 8),
         "CHRM3": (8, 8),
-        "IL4R": (6, 4),
-        "TSLP": (6, 4),
-        "IL31": (6, 4),
-        "TAF6L": (6, -6),
-        "UQCR11": (6, 4),
-        "CD59": (6, 4),
+        "CISH": (-32, 8),
+        "TSLP": (-36, 10),
+        "MUC5AC": (-42, 10),
+        "KLRK1": (8, -14),
+        "PRKRA": (8, -10),
+        "GNG10": (8, -14),
+        "NRROS": (8, -10),
     }
     seen_sym = set()
     for _, r in df.iterrows():
@@ -247,16 +250,23 @@ def fig3_epistemic_blinding():
             ax.annotate(
                 sym, (r["bx_j"], r["uy_j"]),
                 fontsize=8.5, xytext=(ox, oy), textcoords="offset points",
-                fontweight="bold" if sym in {"SLC27A3", "SCD", "CHRM3"} else "normal",
+                fontweight="bold" if sym in {"SLC27A3", "SCD", "CHRM3", "TSLP", "KLRK1"} else "normal",
                 arrowprops={"arrowstyle": "-", "color": "gray", "lw": 0.6} if abs(ox) > 10 or abs(oy) > 10 else None,
             )
     all_stats = meta["groups"]["ALL"]
+    dpg_stats = meta["groups"].get("DPG", {})
+    ash_stats = meta["groups"].get("Asthma_Top", {})
+    short_mdl = str(meta["model_id"]).replace("agy:", "agy / ").split("/")[-1].strip()
     ax.set_xlabel("Epistemically Blinded LLM Priority (Gene_XXXX)")
-    ax.set_ylabel("Unblinded LLM Priority (Real Gene Symbol)")
-    ax.set_title(f"A. Epistemic Blinding Audit ({meta['model_id'].split('/')[-1]})\nKendall τ = {all_stats['kendall_tau']:.3f}, Mean |Δ| = {all_stats['mean_abs_priority_shift']:.3f}", fontweight="bold")
+    ax.set_ylabel("Unblinded LLM Priority (Real HGNC Symbol)")
+    ax.set_title(
+        f"A. Epistemic Blinding Audit ({short_mdl})\n"
+        f"Kendall τ = {all_stats['kendall_tau']:.3f}, Spearman ρ = {all_stats['spearman_rho']:.3f}, Dir Flips = {100*all_stats['direction_flip_rate']:.1f}%",
+        fontweight="bold",
+    )
     ax.legend(frameon=True, loc="lower right")
-    ax.set_xlim(0.05, 1.02)
-    ax.set_ylim(0.05, 1.02)
+    ax.set_xlim(0.10, 1.02)
+    ax.set_ylim(0.10, 1.02)
 
     # Panel B: Priority shift distribution by group
     ax = axes[1]
@@ -265,7 +275,12 @@ def fig3_epistemic_blinding():
     ax.axhline(0.0, color="crimson", linestyle="--", linewidth=1.2)
     ax.set_xlabel("Candidate Group")
     ax.set_ylabel("Fame Shift Δ = Unblinded − Blinded Priority")
-    ax.set_title("B. Prior Contamination Shift Across Candidate Groups", fontweight="bold")
+    ax.set_title(
+        f"B. Parametric Fame-Bias Double Dissociation\n"
+        f"DPG Δ = {dpg_stats.get('mean_priority_shift', 0):+.3f} (p={dpg_stats.get('wilcoxon_p', 1):.4f}) vs "
+        f"Asthma_Top Δ = {ash_stats.get('mean_priority_shift', 0):+.3f} (p={ash_stats.get('wilcoxon_p', 1):.4f})",
+        fontweight="bold",
+    )
 
     plt.tight_layout()
     plt.savefig(FIG_DIR / "fig3_epistemic_blinding_audit.png", dpi=300, bbox_inches="tight")
