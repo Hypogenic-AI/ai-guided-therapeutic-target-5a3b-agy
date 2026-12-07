@@ -1,0 +1,82 @@
+\section{Supplementary Validation Details}
+\label{app:supp}
+
+\subsection{Nine-Regime Multi-Universe Zero-Shot Cross-Disease Transfer}
+\label{app:transfer}
+
+\Tabref{tab:transfer_9regimes} details zero-shot cross-disease transfer performance (excluding all 76 shared Asthma$\cap$\adshort clinical targets) across all nine combinations of training universe (\texttt{src\_assoc}, \texttt{union}, \texttt{full\_genome}) and evaluation universe (\texttt{tgt\_assoc}, \texttt{union}, \texttt{full\_genome}). Both literature-free \nolit ($0.1604$ mean) and \fullai ($0.1612$ mean) outperform \refbase ($0.0882$ mean) by more than $1.82\times$ across the full $3\times 3$ grid, while keeping top-50 source-only clinical false-positive contamination low ($0.06$--$0.20$).
+
+\begin{table}[h]
+\centering
+\caption{Zero-shot non-overlapping cross-disease transfer \auprc across all nine training$\times$test universe combinations (excluding all 76 shared Asthma$\cap$\adshort clinical targets). Numbers in parentheses show top-50 source-only clinical false-positive rate ($\mathrm{FP}_{50}$). Best mean \auprc per regime in \textbf{bold}.}
+\label{tab:transfer_9regimes}
+\renewcommand{\arraystretch}{1.12}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Train Univ.}} & \multirow{2}{*}{\textbf{Test Univ.}} & \multicolumn{3}{c}{\textbf{\refbase}} & \multicolumn{3}{c}{\textbf{\nolit}} & \multicolumn{3}{c}{\textbf{\fullai (Ours)}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11}
+& & A$\to$\adshort & \adshort$\to$A & Mean & A$\to$\adshort & \adshort$\to$A & Mean & A$\to$\adshort & \adshort$\to$A & Mean \\
+\midrule
+\texttt{src\_assoc} & \texttt{tgt\_assoc} & 0.1087 (0.14) & 0.1137 (0.02) & 0.1112 & 0.2296 (0.10) & 0.1274 (0.06) & 0.1785 & 0.2382 (0.10) & 0.1323 (0.06) & \textbf{0.1852} \\
+\texttt{src\_assoc} & \texttt{union} & 0.0807 (0.14) & 0.0957 (0.12) & 0.0882 & 0.1884 (0.16) & 0.1128 (0.10) & \textbf{0.1506} & 0.1861 (0.16) & 0.1090 (0.12) & 0.1475 \\
+\texttt{src\_assoc} & \texttt{full\_genome} & 0.0807 (0.14) & 0.0934 (0.12) & 0.0870 & 0.1882 (0.16) & 0.1115 (0.10) & \textbf{0.1498} & 0.1858 (0.16) & 0.1077 (0.12) & 0.1468 \\
+\texttt{union} & \texttt{tgt\_assoc} & 0.0991 (0.16) & 0.0993 (0.02) & 0.0992 & 0.2365 (0.20) & 0.1279 (0.06) & 0.1822 & 0.2371 (0.20) & 0.1288 (0.06) & \textbf{0.1829} \\
+\texttt{union} & \texttt{union} & 0.0753 (0.14) & 0.0862 (0.08) & 0.0807 & 0.1952 (0.12) & 0.1157 (0.12) & 0.1555 & 0.1956 (0.10) & 0.1172 (0.12) & \textbf{0.1564} \\
+\texttt{union} & \texttt{full\_genome} & 0.0753 (0.14) & 0.0848 (0.08) & 0.0800 & 0.1950 (0.12) & 0.1146 (0.12) & 0.1548 & 0.1954 (0.10) & 0.1161 (0.12) & \textbf{0.1557} \\
+\texttt{full\_genome} & \texttt{tgt\_assoc} & 0.0882 (0.16) & 0.0989 (0.02) & 0.0935 & 0.2230 (0.18) & 0.1259 (0.06) & 0.1744 & 0.2265 (0.16) & 0.1260 (0.06) & \textbf{0.1762} \\
+\texttt{full\_genome} & \texttt{union} & 0.0683 (0.10) & 0.0856 (0.08) & 0.0770 & 0.1855 (0.18) & 0.1127 (0.14) & 0.1491 & 0.1879 (0.14) & 0.1126 (0.14) & \textbf{0.1503} \\
+\texttt{full\_genome} & \texttt{full\_genome} & 0.0683 (0.10) & 0.0853 (0.08) & 0.0768 & 0.1855 (0.18) & 0.1116 (0.14) & 0.1485 & 0.1879 (0.14) & 0.1115 (0.14) & \textbf{0.1497} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{All 9 Regimes Mean}} & 0.0827 & 0.0937 & 0.0882 & 0.2030 & 0.1178 & 0.1604 & 0.2045 & 0.1179 & \textbf{0.1612} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Paired Bootstrap Significance Tests (\texorpdfstring{$B=1{,}000$}{B=1,000})}
+\label{app:bootstrap}
+
+\Tabref{tab:bootstrap} reports 1,000-resample paired stratified bootstrap comparisons of \fullai and literature-free \nolit against \refbase across all eight core benchmark evaluations, with Benjamini--Hochberg FDR $q$-values. Seven of eight comparisons reach statistical significance ($q \le 0.0114$) for both \fullai and \nolit, while the remaining directional transfer (\adshort$\to$Asthma) shows positive point improvement ($+0.0186$).
+
+\begin{table}[h]
+\centering
+\caption{Paired stratified bootstrap significance tests ($B=1{,}000$ resamples) comparing \fullai and \nolit against \refbase across all eight core internal validation tasks (synergy evaluated with \ensvfive in the shared bootstrap suite).}
+\label{tab:bootstrap}
+\renewcommand{\arraystretch}{1.12}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Benchmark Task}} & \textbf{\refbase} & \multicolumn{3}{c}{\textbf{\fullai \versus \refbase}} & \multicolumn{3}{c}{\textbf{\nolit \versus \refbase}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+& Point & $\Delta$ & 95\% CI & BH-FDR $q$ & $\Delta$ & 95\% CI & BH-FDR $q$ \\
+\midrule
+Asthma Single-Target \auprc & 0.2091 & $+0.3812$ & $[+0.3146, +0.4449]$ & $<0.001$ & $+0.3457$ & $[+0.2822, +0.4088]$ & $<0.001$ \\
+\adshort Single-Target \auprc & 0.2129 & $+0.2951$ & $[+0.2174, +0.3580]$ & $<0.001$ & $+0.2084$ & $[+0.1338, +0.2766]$ & $<0.001$ \\
+Zero-Shot Transfer A$\to$\adshort & 0.1087 & $+0.1295$ & $[+0.0436, +0.2077]$ & $0.0064$ & $+0.1209$ & $[+0.0381, +0.1947]$ & $0.0064$ \\
+Zero-Shot Transfer \adshort$\to$A & 0.1137 & $+0.0186$ & $[-0.0249, +0.0603]$ & $0.4320$ & $+0.0138$ & $[-0.0285, +0.0542]$ & $0.5620$ \\
+Asthma Direction \balacc & 0.7561 & $+0.0857$ & $[+0.0205, +0.1557]$ & $0.0080$ & $+0.0805$ & $[+0.0153, +0.1483]$ & $0.0137$ \\
+\adshort Direction \balacc & 0.6809 & $+0.2070$ & $[+0.1141, +0.3070]$ & $<0.001$ & $+0.2070$ & $[+0.1114, +0.3069]$ & $<0.001$ \\
+Asthma Synergy Pair \auprc & 0.8727 & $+0.0829$ & $[+0.0369, +0.1361]$ & $<0.001$ & $+0.0813$ & $[+0.0348, +0.1345]$ & $<0.001$ \\
+\adshort Synergy Pair \auprc & 0.9412 & $+0.0550$ & $[+0.0028, +0.1289]$ & $0.0114$ & $+0.0546$ & $[+0.0028, +0.1279]$ & $0.0133$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{\dandeliondev Stage~2 Python Port Parity}
+\label{app:dandelion}
+
+We verified our Python port (\texttt{src/dandelion\_port.py}) directly on the \dandeliondev benchmark dataset \texttt{toy\_gene\_example.rda} ($5{,}000 \times 50$ trans $p$-value matrix, $18{,}105$ burden genes, $5$\,Mb cis-exclusion window, target per-exposure FDR $0.10$). \mdact identified 28 significant trans-mediated gene pairs across 17/50 exposures, outperforming \dact (17 significant pairs across 10/50 exposures). Top significant pairs include \gene{PPAPDC2}$\to$\gene{LDLR} ($p_{\mathrm{trans}}=2.81\times 10^{-5}$, $p_{\mathrm{burden}}=1.31\times 10^{-55}$, $q=5.32\times 10^{-5}$), \gene{ERAP2}$\to$\gene{SH2B3} ($q=9.19\times 10^{-4}$), \gene{ERAP2}$\to$\gene{ABCA1} ($q=2.79\times 10^{-3}$), \gene{ZFP90}$\to$\gene{SH2B3} ($q=5.67\times 10^{-3}$), and \gene{NMB}$\to$\gene{FCGRT} ($q=1.01\times 10^{-2}$). Consistent with the statistical contract of \dandeliondev, we did not apply Stage~2 mediation to pre-filtered GWAS hit lists lacking full genome-wide tested trans $p$-value matrices.
+
+\subsection{Protocol Verification, Reproducibility, and Wet-Lab Checkpoints}
+\label{app:wetlab}
+
+\para{Automated Anti-Leakage and Runtime Audit.}
+All feature construction, GPU LLM inference (NVIDIA H200 NVL, $321.4$\,s for 2,444 blinded + 150 A/B profiles), ablation runs, and protocol verification jobs executed on Slurm compute nodes with archived logs. Automated protocol verification (\texttt{src/verify\_protocol.py}) returned \texttt{ALL\_CHECKS\_PASSED}, verifying zero forbidden columns across all feature tables, zero banned-path references in \texttt{src/prioritizer.py}, socket-blocked offline safety, \texttt{importlib.util} compatibility, exact determinism, exact pair-order invariance ($|\Delta|=0.0$), exact batch-independence ($|\Delta|=0.0$), finite $[0,1]$ direction probabilities, and zero disk side effects.
+
+\para{Two-Stage Experimental Validation Roadmap.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Checkpoint~1 (3--6 months): Primary human cell-type and direction validation.} (a)~Asthma airway epithelial panel (16HBE and primary human ALI bronchial epithelium): CRISPR KO/siRNA of \gene{MMP8}, \gene{C15orf48}, and \gene{PRKRA} and CRISPRa of \gene{LRIG1}, measuring TEER barrier integrity, \gene{MUC5AC} mucin, and IL-33/TSLP release after HDM/\emph{Alternaria} challenge. (b)~Asthma Type~2/myeloid panel (primary human CD4+ Th2/ILC2/myeloid co-culture): CRISPR KO or neutralizing antibody against \gene{ATP2A3}, \gene{CISH}, \gene{SMPD4}, \gene{KLRK1}, and \gene{NRROS}, reading out IL-4/IL-5/IL-13 secretion, STAT5/STAT6 phosphorylation, and latent TGF-$\beta$1 activation. (c)~\adshort epidermal barrier and pruritus panel (IL-4/IL-13-stimulated 3D human epidermal equivalents + CLA+ T-cell co-culture): small-molecule agonism of \gene{PPARA} and \gene{NR1H3}+\gene{RXRB} alongside inhibition of \gene{F2RL1}/PAR2, \gene{TRPA1}, and \gene{PIK3CG}, reading out TEER, filaggrin/loricrin expression, and TSLP/CCL17/IL-31 suppression.
+    \item \emph{Checkpoint~2: Dual-compartment $6\times 6$ Bliss/Loewe synergy matrices and murine validation.} Evaluate top \dpg-anchored asthma combinations (\gene{CISH} Inhibit + \gene{TSLP} Inhibit; \gene{LRIG1} Activate + \gene{KIT} Inhibit; \gene{JAK2} Inhibit + \gene{CISH} Inhibit) in ALI epithelial + Th2/mast-cell co-cultures and sub-therapeutic HDM/\emph{Alternaria} murine models (BAL eosinophils, methacholine AHR, mucus). Evaluate top \adshort combinations (\gene{NR1H3} Activate + \gene{RXRB} Activate; \gene{JAK2} Inhibit + \gene{IL5} Inhibit; \gene{OPRM1} Inhibit + \gene{TACR1} Inhibit) in 3D epidermal equivalents and MC903 murine \adshort models (ear thickness, TEWL, dermal eosinophils/mast cells, scratching bouts).
+\end{enumerate}

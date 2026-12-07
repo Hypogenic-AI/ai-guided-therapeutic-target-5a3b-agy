@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Internal leak-free validation and systematic modality ablations across all four core tasks. Single-target prioritization uses 5-fold stratified CV (Asthma: $247/7{,}530$; \adshort: $126/4{,}497$). Zero-shot transfer excludes all 76 shared Asthma$\cap$\adshort clinical targets and reports target-universe (\texttt{src\_assoc}$\to$\texttt{tgt\_assoc}), union-universe, full-genome ($20{,}754$ genes), and 9-regime mean \auprc. Direction uses 5-fold balanced accuracy (Asthma $n=242$; \adshort $n=118$). Synergy reports standard 5:1 matched-negative \auprc (\ensvfive across ablations; \ensvsix for final \fullai reaches $0.9763$). Best results in \textbf{bold}.}
+\label{tab:ablations}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Model Variant}} & \multicolumn{3}{c}{\textbf{Single-Target \auprc}} & \multicolumn{3}{c}{\textbf{Zero-Shot Transfer \auprc}} & \textbf{Dir.\ \balacc} & \textbf{Synergy \auprc} & \textbf{DPG Ctrl} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-8} \cmidrule(lr){9-9} \cmidrule(lr){10-10}
+& \asthma & \adshort & Mean & Tgt (A$\to$\adshort / \adshort$\to$A) & Union & Genome & Mean (A / \adshort) & Mean (A / \adshort) & Mean Pct \\
+\midrule
+\gwasonly & 0.0480 & 0.0439 & 0.0460 & 0.0251 (0.0184 / 0.0317) & 0.0164 & 0.0069 & --- & --- & 0.668 \\
+\expronly (GEO+HPA) & 0.1200 & 0.1143 & 0.1171 & 0.0274 (0.0218 / 0.0331) & 0.0206 & 0.0144 & --- & --- & 0.541 \\
+\netonly (STRING+React.) & 0.5048 & 0.2862 & 0.3955 & 0.0674 (0.0453 / 0.0895) & 0.0545 & 0.0425 & --- & --- & 0.622 \\
+\refbase & 0.2091 & 0.2129 & 0.2110 & 0.1112 (0.1087 / 0.1137) & 0.0882 & 0.0870 & 0.7185 (0.756 / 0.681) & 0.9069 (0.873 / 0.941) & \textbf{0.878} \\
+\midrule
+\nolit & 0.5548 & 0.4213 & 0.4881 & 0.1785 (0.2296 / 0.1274) & \textbf{0.1506} & \textbf{0.1498} & 0.8623 (0.837 / \textbf{0.888}) & 0.9749 (0.954 / 0.996) & 0.639 \\
+\nolitllm & 0.5605 & 0.4201 & 0.4903 & 0.1785 (0.2296 / 0.1274) & \textbf{0.1506} & \textbf{0.1498} & \textbf{0.8648} (\textbf{0.842} / \textbf{0.888}) & 0.9756 (0.955 / 0.996) & 0.665 \\
+\litnollm & \textbf{0.5936} & 0.5026 & 0.5481 & \textbf{0.1852} (\textbf{0.2382} / \textbf{0.1323}) & 0.1475 & 0.1468 & 0.8623 (0.837 / \textbf{0.888}) & 0.9756 (0.955 / \textbf{0.997}) & 0.666 \\
+\textbf{\fullai (Ours)} & 0.5904 & \textbf{0.5080} & \textbf{0.5492} & \textbf{0.1852} (\textbf{0.2382} / \textbf{0.1323}) & 0.1475 & 0.1468 & \textbf{0.8648} (\textbf{0.842} / \textbf{0.888}) & \textbf{0.9763} (\textbf{0.958} / 0.995) & 0.683 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

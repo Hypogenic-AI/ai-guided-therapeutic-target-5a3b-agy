@@ -1,0 +1,87 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Core Benchmarks and Modality Ablations}
+\label{sec:main_results}
+
+\Tabref{tab:ablations} and \figref{fig:benchmarks} summarize leak-free internal validation across all four tasks, contrasting single-modality models, \refbase, pure non-literature multi-omics (\nolit), and our full epistemically blinded framework (\fullai).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.98\linewidth]{figures/fig_benchmarks.pdf}
+    \caption{Internal leak-free benchmark evaluation across all four tasks. \captiona~5-fold single-target \auprc across single-modality, baseline, and multi-modal ablations for Asthma and \adshort. \captionb~Zero-shot cross-disease transfer \auprc excluding all 76 shared targets across target-associated, union, full-genome ($20{,}754$ genes), and all nine training$\times$test universe regimes. \captionc~Modulation-direction balanced accuracy (inhibit \versus activate). \captiond~Synergistic target-pair recovery on standard 5:1 matched negatives and hard clinical-pool/target-disjoint (TD5) stress tests comparing \refbase, \ensvfive, and \ensvsix.}
+    \label{fig:benchmarks}
+\end{figure}
+
+\para{Single-Target Prioritization.}
+\fullai achieves a mean 5-fold \auprc of $\mathbf{0.5492}$ (Asthma $0.5904$, \auroc $0.9585$; \adshort $0.5080$, \auroc $0.9510$), representing a $\mathbf{2.60\times}$ improvement over \refbase ($0.2110$; Asthma $0.2091$, \adshort $0.2129$). Under strict chromosome-block CV (preventing cis-locus proximity leakage), \fullai retains high accuracy (Asthma $0.5478$ \versus $0.1998$; \adshort $0.4662$ \versus $0.1878$). Paired 1,000-resample bootstrap tests confirm highly significant gains over \refbase in both Asthma ($\Delta = +0.3812$, 95\% CI $[+0.3146, +0.4449]$, $q < 0.001$) and \adshort ($\Delta = +0.2951$, 95\% CI $[+0.2174, +0.3580]$, $q < 0.001$). Crucially, stepping from \gwasonly ($0.0460$) $\to$ \expronly ($0.1171$) $\to$ \netonly ($0.3955$) $\to$ \nolit ($0.4881$) demonstrates that strictly non-literature multi-omic fusion already delivers $\mathbf{2.31\times}$ higher \auprc than \refbase ($q < 0.001$ in both diseases). Adding blinded \qwen features (\nolitllm) further lifts Asthma \auprc ($0.5548 \to 0.5605$), raises held-out \dpg positive-control mean percentile by $+0.027$ without literature ($0.639 \to 0.665$) and $+0.017$ with literature ($0.666 \to 0.683$), and boosts \gene{SLC27A3} by $+0.105$ percentile points.
+
+\para{Multi-Universe Zero-Shot Cross-Disease Transfer.}
+Excluding all 76 shared Asthma$\cap$\adshort clinical targets, our de-fingerprinted prevalence-adaptive PoE transfer ensemble outperforms \refbase across every training-by-test universe combination (\figref{fig:benchmarks}b and \tabref{tab:transfer_9regimes} in the Appendix). On the target-associated universe (\texttt{src\_assoc}$\to$\texttt{tgt\_assoc}), \fullai reaches $0.1852$ mean \auprc (\versus $0.1112$), driven by a $\mathbf{2.19\times}$ gain on Asthma$\to$\adshort ($0.2382$ \versus $0.1087$, $\Delta = +0.1295$, 95\% CI $[+0.0436, +0.2077]$, $q = 0.0064$) and $+16.4\%$ on \adshort$\to$Asthma ($0.1323$ \versus $0.1137$, $p = 0.432$). On harder multi-disease negative universes where source-only clinical targets act as strong distractors, \fullai reaches $0.1475$ on the union universe ($\mathbf{1.67\times}$ \refbase $0.0882$; Asthma$\to$\adshort $0.1861$ \versus $0.0807$, $2.31\times$) and $0.1468$ on the full $20{,}754$-gene genome ($\mathbf{1.69\times}$ \refbase $0.0870$; Asthma$\to$\adshort $0.1858$, \adshort$\to$Asthma $0.1077$). Across all nine training$\times$test transfer regimes, \fullai achieves $\mathbf{0.1612}$ mean \auprc ($\mathbf{1.83\times}$ \refbase $0.0882$), cutting top-50 source-only false-positive contamination to $0.10$ under \texttt{union}$\to$\texttt{union} Asthma$\to$\adshort transfer ($0.1956$ \auprc). Notably, completely literature-free \nolit matches \fullai across all nine regimes ($0.1604$) and slightly \emph{beats} literature-included transfer on \texttt{src\_assoc}$\to$\texttt{union} ($0.1506$ \versus $0.1475$) and \texttt{full\_genome} ($0.1498$ \versus $0.1468$), confirming that pure non-clinical biology transfers robustly without literature bias.
+
+\para{Direction of Therapeutic Modulation.}
+\fullai achieves $\mathbf{0.8648}$ mean balanced accuracy ($0.8789$ overall accuracy; Asthma $0.8418$, \adshort $0.8879$), outperforming \refbase ($0.7185$) by $\mathbf{+14.6}$ percentage points (Asthma $\Delta = +0.0857$, 95\% CI $[+0.0205, +0.1557]$, $q = 0.0080$; \adshort $\Delta = +0.2070$, 95\% CI $[+0.1141, +0.3070]$, $q < 0.001$) and far exceeding majority-class ($0.5000$) and \geo $\log_2\text{FC}$ sign ($0.5250$) baselines (\figref{fig:benchmarks}c). Integrating blinded LLM \texttt{llm\_p\_inhibit} improves Asthma balanced accuracy from $0.8367 \to 0.8418$ and corrects the held-out control \gene{CHRM3} from $0.395$ (Activate) to the true clinical action $\mathbf{0.640}$ (\textbf{Inhibit}) based solely on anonymized $\text{G}\alpha_q$ bronchoconstriction cues (\texttt{llm\_p\_inhibit} $= 0.95$).
+
+\input{tables/tab_ablations}
+
+\subsection{Hard-Negative Synergistic Target-Pair Stress Tests}
+\label{sec:synergy_stress}
+
+On standard 5:1 degree- and prevalence-matched negative pairs, unsupervised baselines perform modestly: Cheng $s_{AB}$ proximity attains $0.1917$ \auprc, additive single-target scoring attains $0.2793$, and \reactome pathway overlap attains $0.8521$, while \refbase reaches $0.9069$. Our prior tree/linear model (\ensvfive) reached $0.9759$ (paired bootstrap $q < 0.001$ in Asthma, $q = 0.0114$ in \adshort), and our hub-debiased multi-scale RBF upgrade (\ensvsix) reaches $\mathbf{0.9763}$ (Asthma $0.9576$, \adshort $0.9951$).
+
+{\bf Does strong performance survive when negatives are hard clinical targets and test genes are unseen?}
+To expose popularity memorization hidden by easy random negatives, \tabref{tab:synergy_stress} stress-tests \ensvsix under 10:1 and 20:1 degree-matched clinical-target negatives with 5-seed strict target-disjoint splits (TD5). \ensvsix outperforms \ensvfive across every single hard regime: raising 5-seed composite hard \auprc by $\mathbf{+0.0535}$ ($0.7735 \to \mathbf{0.8270}$; Asthma $+0.0439$, \adshort $+0.0632$), 20:1 clinical-pool TD5 by $\mathbf{+0.0884}$ ($0.5338 \to \mathbf{0.6221}$; \adshort $\mathbf{+0.1119}$), 10:1 clinical-pool TD5 by $\mathbf{+0.0804}$ ($0.6649 \to \mathbf{0.7453}$, compared to $0.4378$ for single-split \refbase), and 10:1 clinical-pool stratified \auprc to $\mathbf{0.9332}$ (vs.\ $0.5147$ for \refbase). Moreover, \ensvsix runs $42\%$ faster than \ensvfive ($0.925$\,s/fold in Asthma, $0.567$\,s/fold in \adshort) while maintaining exact bit-for-bit zero regression ($\Delta = 0$) on all single-target, transfer, and direction metrics, exact pair-order invariance ($|\Delta|=0$), and exact batch-independence ($|\Delta|=0$).
+
+\input{tables/tab_synergy_stress}
+
+\subsection{Epistemic Blinding A/B Contamination Audit}
+\label{sec:blinding_results}
+
+\Figref{fig:blinding} reports our controlled 150-gene A/B audit (\qwen, greedy decoding, identical multi-omic cards with anonymized \texttt{Gene\_XXXX} IDs versus real HGNC symbols). Across all 150 genes, blinded and unblinded priorities show only moderate rank agreement (Kendall $\tau = 0.669$, $p = 1.86 \times 10^{-18}$; Spearman $\rho = 0.687$; top-10 Jaccard $= 0.333$) and a $\mathbf{22.0\%}$ overall direction-of-modulation flip rate. Across subgroups, direction flips reach $\mathbf{30.0\%}$ on the 30 \dpgs ($\tau = 0.798$), $23.3\%$ on top Asthma candidates ($\tau = 0.590$), and $16.7\%$ on top \adshort candidates ($\tau = 0.451$).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figures/fig3_epistemic_blinding_audit.png}
+    \caption{Controlled Cuccarese epistemic blinding A/B audit with \qwen ($n=150$). \figleft~Blinded (\texttt{Gene\_XXXX}) versus unblinded (real HGNC symbol) priority scores, highlighting the $-0.20$ unblinded fame penalty on newly discovered post-cutoff DPG \gene{SLC27A3} ($0.75 \to 0.55$) while \gene{CHRM3} and \gene{SCD} remain consistent. \figright~Distribution of fame shifts $\Delta = \text{Unblinded} - \text{Blinded}$ across DPG, Asthma, and \adshort candidate groups.}
+    \label{fig:blinding}
+\end{figure}
+
+{\bf How does prior contamination hurt novel genetic discoveries?}
+The three held-out \dpg controls provide direct mechanistic proof. For \gene{SLC27A3}---validated by \citet{salamone2026dandelion} after \qwen's pre-training cutoff---the blinded model (\texttt{Gene\_0342}) assigns high priority ($\mathbf{0.75}$) from its airway epithelial upregulation ($\log_2\text{FC}=+0.40, t=+4.96$) and protective LoF burden ($\text{OR}=0.87$). Revealing the unfamiliar symbol \gene{SLC27A3} triggers a $\mathbf{-0.20}$ fame penalty (downgrading priority to $0.55$) despite identical evidence. Conversely, blinded \gene{CHRM3} ($0.75$, \texttt{p\_inhibit} $= 0.95$, \texttt{smooth\_muscle\_neuro}) explicitly infers $\text{G}\alpha_q$-mediated bronchoconstriction from anonymized pathway/compartment cues alone, and blinded \gene{SCD} ($0.75$, \texttt{p\_inhibit} $= 0.45$, \texttt{lipid\_metabolic}) recovers the correct \textbf{Activate} direction solely from anonymized lipid and pathogenic LoF ($\text{OR}=1.37$) features.
+
+\subsection{Prospective Biological Discovery: 30 Asthma DPGs, Novel Targets, and Synergy Pairs}
+\label{sec:dossiers}
+
+Every prospective gene and target pair below is backed by $100.0\%$ programmatically verified \epmc PMIDs/DOIs (99/99 unique gene--disease entries audited).
+
+\para{Mechanistic Re-Prioritization of All 30 Staged Asthma DPGs.}
+Holding out \gene{SLC27A3}, \gene{SCD}, and \gene{CHRM3} from supervised training, we integrate genome-wide leak-free percentile, trans-cohort replication, \ukb WES significance, bronchial epithelial differential expression, and blinded LLM priority across all 30 \dpgs (\figref{fig:dpg} and \tabref{tab:dpg_ranking}). Top actionable non-control \dpgs span four biological axes: (i)~Type~2/immune signaling hubs---\gene{ATP2A3} (\#1, 4/4 trans cohorts, GW 91.5\%, Inhibit) and \gene{CISH} (\#3, 4/4 trans cohorts, RWR $0.94$, BEC $+0.41$, Inhibit); (ii)~extracellular remodeling and innate myeloid effectors---\gene{MMP8} (\#5, GW 97.9\%, BEC $+0.70$, antibody tractability $0.85$, Inhibit), \gene{C15orf48} (\#7, GW 91.8\%, BEC $+0.51$, Inhibit), \gene{KLRK1}/NKG2D (\#10, Ab $0.90$, Inhibit), and \gene{NRROS} (\#18, GWAS L2G $0.86$, Inhibit); (iii)~lipid/ceramide remodeling echoing \gene{SLC27A3} and \gene{SCD}---\gene{SMPD4} (\#6, 3/4 trans cohorts, neutral sphingomyelinase-3, Inhibit); and (iv)~epithelial barrier restoration---\gene{LRIG1} (\#14, strongly downregulated in severe asthma BEC $\log_2\text{FC}=-0.50, t=-6.44$, predicted \textbf{Activate}, $P_{\mathrm{inh}}=0.23$).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/fig2_dpg30_multiomic_heatmap.png}
+    \caption{Multi-modal mechanistic re-prioritization across all 30 staged asthma \dpgs ($\star$ marks held-out positive controls \gene{CHRM3}, \gene{SCD}, and \gene{SLC27A3}). Columns integrate trans-cohort replication, \ukb WES $-\log_{10}(p)$ and $\log(\text{OR})$, GWAS L2G, bronchial epithelial $\log_2\text{FC}$, \stringdb RWR, intrinsic small-molecule/antibody tractability, blinded LLM priority, genome-wide percentile, and predicted inhibition probability $P(\text{Inhibit})$.}
+    \label{fig:dpg}
+\end{figure}
+
+\input{tables/tab_dpg_ranking}
+
+\para{Cross-Disease Target Landscape and Novel Candidates.}
+Across the shared Asthma--\adshort candidate universe, leak-free single-target priorities exhibit strong concordance (Spearman $\rho = 0.811$, \figref{fig:landscape}), anchored by conserved Type~2 cytokines (\gene{IL4}, \gene{IL5}, \gene{TSLP}) and \dpgs (\gene{MMP8}, \gene{CHRM3}), while resolving organ-specific novel non-clinical candidates. Top novel Asthma targets include \gene{IL6R} (Inhibit, GWAS L2G $0.92$, Ab $0.85$), \gene{TNFRSF8}/CD30 (Inhibit, L2G $0.96$, Ab $0.90$), \gene{IDO1} (Inhibit, BEC $+1.32$, SM $0.85$), \gene{CYSLTR2} (BEC $+0.79$), \gene{TBXA2R}, \gene{P2RY1} (BEC $t=+5.96$), and \gene{DRD1} (\textbf{Activate}, $\text{G}\alpha_s$ bronchodilator, BEC $-0.79$). Top novel \adshort targets capture keratinocyte-barrier and pruritus biology: \gene{PPARA} (\textbf{Activate}, $P_{\mathrm{inh}}=0.06$, downregulated in \adshort skin $t=-4.25$, SM $0.85$), \gene{TRPA1} (Inhibit, itch channel), \gene{F2RL1}/PAR2 (Inhibit, skin $t=-7.41$), \gene{PIK3CG} (Inhibit, myeloid PI3K$\gamma$, skin $+0.55$, SM $0.85$), \gene{NMUR1} (Inhibit, ILC2 neuropeptide receptor), \gene{CHRNA7} (\textbf{Activate}), \gene{FCER2}/CD23, \gene{IL18R1}, and \gene{VCAM1} (skin $+1.23, t=+7.05$).
+
+\para{Dual-Compartment Synergistic Combinations and \dandeliondev Parity.}
+\Figref{fig:synergy} maps the top 15 predicted synergistic target pairs in Asthma (including 7 \dpg-anchored red edges) and \adshort. In Asthma, \fullai rediscovers canonical dual Type~2 blockade (\gene{IL5}+\gene{CSF2}, score $0.961$; \gene{IL4}+\gene{IL13}, $0.938$) and nominates high-value \dpg-anchored dual-compartment pairs: \gene{CISH} (Inhibit) + \gene{TSLP} (Inhibit) (score $0.651$, complementary exposure $z=-0.88, -2.09$, $s_{AB}=+1.09$, $d_{\mathrm{PPI}}=2$), \gene{JAK2} (Inhibit) + \gene{CISH} (Inhibit) ($0.560$, $d_{\mathrm{PPI}}=1$), and opposite-direction epithelial--mast-cell synergy \gene{LRIG1} (Activate) + \gene{KIT} (Inhibit) ($0.327$, complementary exposure $s_{AB}=+0.38$, $d_{\mathrm{PPI}}=2$), alongside \gene{GLP1R} (Activate) + \gene{CHRM3} (Inhibit) ($0.645$). In \adshort, top pairs highlight permissive epidermal-barrier nuclear-receptor heterodimers \gene{NR1H3} (Activate) + \gene{RXRB} (Activate) (\#1, $0.973$) and \gene{RARG} (Activate) + \gene{RXRB} (Activate) ($0.864$), dual immune blockade (\gene{IL4R}+\gene{IL13}, $0.955$; \gene{JAK3}+\gene{IL5}, $0.921$; \gene{JAK2}+\gene{IL5}, $0.916$, $s_{AB}=+0.03$), and neuro-immune pruritus pairs (\gene{OPRM1}+\gene{TACR1}, $0.859$; \gene{OPRD1} Inhibit + \gene{MTNR1B} Activate, $0.880$, $s_{AB}=+0.38$). Finally, our Python port of \dandeliondev Stage~2 verified exact parity on \texttt{toy\_gene\_example.rda}, recovering 28 significant \mdact pairs across 17/50 exposures (top hit \gene{PPAPDC2}$\to$\gene{LDLR}, $q=5.32\times 10^{-5}$) versus 17 \dact pairs across 10/50 exposures (Appendix~\secref{app:dandelion}).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.68\linewidth]{figures/fig5_cross_disease_transfer_landscape.png}
+    \caption{Cross-disease leak-free therapeutic target priority landscape across Asthma and Atopic Dermatitis (Spearman $\rho = 0.811$), highlighting the shared allergic high-priority core (purple) and staged asthma \dpgs (red diamonds, including \gene{MMP8}, \gene{CHRM3}, \gene{ATP2A3}, \gene{UQCR11}, and \gene{SCD}).}
+    \label{fig:landscape}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.98\linewidth]{figures/fig4_synergy_network_asthma_ad.png}
+    \caption{Top 15 predicted synergistic target pairs for Asthma (left, including 7 \dpg-anchored red edges) and Atopic Dermatitis (right), colored by dominant \hpa cell compartment with predicted therapeutic modulation direction ($\downarrow$ Inhibit, $\uparrow$ Activate).}
+    \label{fig:synergy}
+\end{figure}

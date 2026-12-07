@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Top actionable non-control asthma \dpgs and held-out positive controls ($\star$: \gene{CHRM3}, \gene{SCD}, \gene{SLC27A3}) from our multi-modal mechanistic re-prioritization of all 30 staged \dpgs. Every gene is backed by programmatically verified \epmc PMIDs. GW Pct denotes genome-wide leak-free prioritization percentile; BEC $\log_2\text{FC}$ is bronchial epithelial case-control differential expression (\texttt{GSE158752}).}
+\label{tab:dpg_ranking}
+\renewcommand{\arraystretch}{1.13}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rlrrcrll@{}}
+\toprule
+\textbf{Rank} & \textbf{DPG} & \textbf{Trans} & \textbf{WES OR ($p$)} & \textbf{GW Pct} & \textbf{Pred.\ Dir.\ ($P_{\mathrm{inh}}$)} & \textbf{BEC $\log_2$FC} & \textbf{Compartment, Mechanism \& Verified PMID} \\
+\midrule
+1 & \gene{ATP2A3} & 4/4 & 1.17 ($2.9{\times}10^{-5}$) & 91.5\% & Inhibit (0.83) & $+0.05$ & Type-2 immune; SERCA3 $\text{Ca}^{2+}$ pump (PMID:30482948) \\
+2 & \gene{TAF6L} & 4/4 & 1.49 ($4.3{\times}10^{-6}$) & 87.7\% & Inhibit (0.72) & $+0.04$ & Stromal/immune; PCAF/STAGA HAT (PMID:34248940) \\
+3 & \gene{CISH} & 4/4 & 1.57 ($9.8{\times}10^{-5}$) & 80.3\% & Inhibit (0.91) & $+0.41$ & Type-2 immune; SOCS/STAT5 hub, RWR 0.94 (PMID:21252716) \\
+4 & \gene{PRKRA} & 3/4 & 1.09 ($2.7{\times}10^{-4}$) & 85.1\% & Inhibit (0.84) & $-0.17$ & Airway/stromal; PKR dsRNA sensor (PMID:17237348) \\
+5 & \gene{MMP8} & 2/4 & 1.16 ($5.8{\times}10^{-4}$) & \textbf{97.9\%} & Inhibit (0.87) & $\mathbf{+0.70}$ & Innate myeloid; collagenase, Ab 0.85 (PMID:20371345) \\
+6 & \gene{SMPD4} & 3/4 & 1.17 ($1.2{\times}10^{-4}$) & 74.3\% & Inhibit (0.83) & $+0.00$ & Adaptive lymphoid; nSMase3 lipid axis (PMID:29055034) \\
+7 & \gene{C15orf48} & 1/4 & 1.16 ($2.3{\times}10^{-5}$) & 91.8\% & Inhibit (0.78) & $+0.51$ & Innate myeloid; Complex IV switch (PMID:36368318) \\
+8$\star$ & \gene{CHRM3} & 1/4 & 1.63 ($1.1{\times}10^{-3}$) & \textbf{98.2\%} & \textbf{Inhibit (0.64)} & $-0.66$ & Smooth muscle; $\text{G}\alpha_q$ LAMA target (PMID:27667667) \\
+10 & \gene{KLRK1} & 1/4 & 1.76 ($3.4{\times}10^{-4}$) & 88.7\% & Inhibit (0.62) & $+0.37$ & Adaptive lymphoid; NKG2D, Ab 0.90 (PMID:30449622) \\
+14 & \gene{LRIG1} & 1/4 & 1.09 ($2.0{\times}10^{-3}$) & 60.6\% & \textbf{Activate (0.23)} & $-0.50$ & Airway epi.; EGFR barrier restorer (PMID:30475656) \\
+17$\star$ & \gene{SCD} & 1/4 & 1.37 ($2.1{\times}10^{-3}$) & 86.0\% & Inh.\ (0.67; LLM \textbf{0.45}) & $+0.16$ & Airway epi.; desaturase, LLM Activate (PMID:23245609) \\
+18 & \gene{NRROS} & 1/4 & 1.43 ($4.4{\times}10^{-4}$) & 70.2\% & Inhibit (0.83) & $+0.48$ & Type-2/myeloid; TGF-$\beta$1 anchor, L2G 0.86 (PMID:29785011) \\
+22$\star$ & \gene{SLC27A3} & 2/4 & \textbf{0.87} ($7.7{\times}10^{-5}$) & 20.9\% & \textbf{Inhibit (0.88)} & $+0.40$ & Lipid acyl-CoA synthetase; protective LoF (PMID:34662886) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

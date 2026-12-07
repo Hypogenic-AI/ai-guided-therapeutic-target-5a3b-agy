@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Hard-negative clinical-pool and target-disjoint (5-seed TD5) synergistic target-pair stress tests comparing \refbase (single-split TD where available), our prior tree/linear ensemble (\ensvfive), and our hub-debiased multi-scale RBF ensemble (\ensvsix). Best results in \textbf{bold}; green arrows (\increase) denote gains of \ensvsix over \ensvfive.}
+\label{tab:synergy_stress}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Synergy Benchmark (\auprc)}} & \multirow{2}{*}{\textbf{\refbase}} & \multicolumn{2}{c}{\textbf{\ensvfive}} & \multicolumn{2}{c}{\textbf{\ensvsix (Ours)}} & \multicolumn{2}{c}{\textbf{Mean (\ensvsix \versus \ensvfive)}} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+& Mean & \asthma & \adshort & \asthma & \adshort & Mean & $\Delta$ \\
+\midrule
+Standard 5:1 Matched (Strat.) & 0.9069 & 0.9555 & \textbf{0.9962} & \textbf{0.9576} & 0.9951 & \textbf{0.9763} & $+0.0005$ \increase \\
+Hard Pool 10:1 (TD5 / TD) & 0.6368 & 0.8095 & 0.8953 & \textbf{0.8356} & \textbf{0.9115} & \textbf{0.8735} & $+0.0211$ \increase \\
+Hard Clinical 10:1 (Strat.) & 0.5147 & 0.8568 & 0.8924 & \textbf{0.8934} & \textbf{0.9729} & \textbf{0.9332} & $+0.0586$ \increase \\
+Hard Clinical 20:1 (Strat.) & --- & 0.8330 & 0.7919 & \textbf{0.8672} & \textbf{0.9142} & \textbf{0.8907} & $+0.0783$ \increase \\
+Hard Clinical 10:1 (TD5 / TD) & 0.4378 & 0.6817 & 0.6481 & \textbf{0.7474} & \textbf{0.7432} & \textbf{0.7453} & $+0.0804$ \increase \\
+Hard Clinical 20:1 (TD5) & --- & 0.6175 & 0.4500 & \textbf{0.6823} & \textbf{0.5620} & \textbf{0.6221} & $+0.0884$ \increase \\
+\midrule
+\textbf{Hard Composite (1-Seed)} & --- & 0.7643 & 0.7567 & \textbf{0.8023} & \textbf{0.8130} & \textbf{0.8077} & $+0.0472$ \increase \\
+\textbf{Hard Composite (5-Seed TD5)} & --- & 0.7785 & 0.7685 & \textbf{0.8223} & \textbf{0.8317} & \textbf{0.8270} & $\mathbf{+0.0535}$ \increase \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
