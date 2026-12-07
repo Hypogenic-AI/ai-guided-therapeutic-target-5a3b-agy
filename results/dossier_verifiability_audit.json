@@ -1,10 +1,10 @@
 {
   "dpg30_verified_citation_fraction": 1.0,
-  "novel_asthma_verified_citation_fraction": 1.0,
-  "novel_ad_verified_citation_fraction": 1.0,
+  "novel_asthma_verified_citation_fraction": 0.95,
+  "novel_ad_verified_citation_fraction": 0.95,
   "synergy_asthma_verified_citation_fraction": 1.0,
   "synergy_ad_verified_citation_fraction": 1.0,
   "all_have_direction_compartment_assay": true,
-  "elapsed_sec": 65.5,
-  "overall_verified_citation_fraction": 1.0
+  "elapsed_sec": 397.68,
+  "overall_verified_citation_fraction": 0.9800000000000001
 }

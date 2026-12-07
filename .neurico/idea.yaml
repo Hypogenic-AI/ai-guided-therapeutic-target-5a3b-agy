@@ -307,61 +307,26 @@ idea:
     estimated_duration: 6 hours
     idea_id: ai_guided_therapeutic_target_p_20261204_201856_1a73d9f1
     created_at: '2026-12-04T20:18:56.549635'
-    status: completed
+    status: in_progress
     github_repo_name: ai-guided-therapeutic-target-5a3b-agy
     github_repo_url: https://github.com/Hypogenic-AI/ai-guided-therapeutic-target-5a3b-agy
     github_repo_private: false
-    updated_at: '2026-12-05T07:39:40.496430'
-  comments: "Replace the small/older local open-weights model (`Qwen/Qwen2.5-7B-Instruct`)\n\
-    inside the experiments with the latest frontier model via the Antigravity CLI\n\
-    (`agy -p`), rerun all downstream experiments/ablations/dossiers/figures, and\n\
-    update `REPORT.md` and `clinical_finding.md` (do NOT touch sealed\n`scoring/eval.py`\
-    \ or `scoring/targets.json`):\n\n1. **Archive prior Qwen2.5-7B outputs for head-to-head\
-    \ comparison:**\n   - Copy `artifacts/features/llm_blinded_features.parquet` to\n\
-    \     `artifacts/features/llm_blinded_features_qwen25_7b.parquet` (if not\n  \
-    \   already archived) and copy `results/epistemic_blinding_audit.json` /\n   \
-    \  `.csv` to `*_qwen25_7b.*` so we keep an exact head-to-head ablation\n     comparing\
-    \ `agy` (latest frontier) vs. `Qwen/Qwen2.5-7B-Instruct` vs.\n     `no-LLM`.\n\
-    \n2. **Upgrade `src/run_blinded_llm.py` to use `agy -p` (no GPU needed):**\n \
-    \  - Invoke `/net/spaces/scratch/chenhao/bin/agy -p --output-format text --dangerously-skip-permissions`\n\
-    \     (using `agy`'s latest default frontier model; `/home/chenhao/.gemini/antigravity-cli`\n\
-    \     is mounted on both login and DSI compute nodes, so you can submit a\n  \
-    \   CPU Slurm job `--partition=general --cpus-per-task=8 --mem=16G` or run\n \
-    \    with bounded concurrency).\n   - Batch 20\u201330 anonymized (`Gene_XXXX`)\
-    \ gene cards per `agy -p` call\n     requesting strict JSON array output (with\
-    \ automatic retry on parse\n     failure, `ThreadPoolExecutor(max_workers=4..6)`,\
-    \ and incremental\n     checkpointing to `artifacts/features/llm_blinded_agy_cache.jsonl`\
-    \ so\n     interrupted runs resume cleanly).\n   - Score the full unsupervised\
-    \ non-clinical candidate pool (1,222 Asthma +\n     1,222 AD, including all 30\
-    \ asthma DPGs) under strict Cuccarese epistemic\n     blinding (`Gene_XXXX`, zero\
-    \ clinical/ChEMBL/drug features), AND run the\n     controlled 150-gene A/B epistemic\
-    \ blinding audit (blinded `Gene_XXXX`\n     vs. unblinded real HGNC symbols).\n\
-    \   - Strengthen the blinded mechanistic reasoning prompt so `agy -p`\n     explicitly\
-    \ evaluates genetic LoF burden direction (`OR < 1` protective\n     LoF favoring\
-    \ inhibition vs. `OR > 1` pathogenic LoF favoring activation\n     or careful\
-    \ evaluation of negative-feedback regulators like SOCS/CISH\n     and lipid enzymes\
-    \ like SCD), tissue dysregulation direction, and\n     pathway biology, outputting\
-    \ rich, non-generic 1\u20132 sentence rationales.\n   - Save the new `agy` outputs\
-    \ to `artifacts/features/llm_blinded_features.parquet`\n     (matching the exact\
-    \ column schema expected by `src/prioritizer.py`,\n     `src/generate_dossiers.py`,\
-    \ and `scoring/eval.py`) and\n     `results/epistemic_blinding_audit.json` / `.csv`.\n\
-    \n3. **Optimize how `agy` frontier features integrate into `src/prioritizer.py`\
-    \ (strictly leak-free):**\n   - Re-run the full benchmark, ablation, and verification\
-    \ suite\n     (`src/run_iterations_and_ablations.py`, `src/verify_protocol.py`).\n\
-    \   - Keep zero leakage violations (`leakage_violations == []`), zero\n     regression\
-    \ on cross-disease transfer (`is_transfer=True` remains\n     strictly leak-free)\
-    \ and `Ensemble-v6` synergy pairs, and check whether\n     improved `agy` blinded\
-    \ priority & `p_inhibit` features improve\n     single-target AUPRC, modulation-direction\
-    \ balanced accuracy (especially\n     resolving metabolic/enzyme direction tension\
-    \ like `SCD`), and held-out\n     DPG positive-control recovery (`SLC27A3`, `SCD`,\
-    \ `CHRM3`).\n   - Record an explicit side-by-side ablation comparing `no-LLM`\
-    \ vs.\n     `Qwen2.5-7B-Instruct` vs. `agy` (latest frontier) in\n     `results/ablation_results.json`.\n\
-    \n4. **Regenerate Dossiers, Figures, `REPORT.md`, and `clinical_finding.md`:**\n\
-    \   - Re-run `src/generate_dossiers.py` and `src/make_figures.py` with the\n \
-    \    new `agy` mechanistic scores and rationales (retaining 100% Europe PMC\n\
-    \     verified citations).\n   - Update `REPORT.md` and `clinical_finding.md`\
-    \ so all numbers, target\n     rationales, A/B blinding audit results, and the\
-    \ `agy` vs. `Qwen2.5-7B`\n     comparison match the newly generated artifacts\
-    \ exactly.\n   - Do NOT touch `scoring/eval.py` or `scoring/targets.json`.\n"
+    updated_at: '2026-12-07T17:24:39.308173'
+    local_workspace: /net/spaces/scratch/chenhao/NeuriCo/workspaces/ai_guided_therapeutic_target_p_20261204_201856_1a73d9f1
+  comments: "Do NOT re-run any Slurm jobs, models, or LLM scoring (all results, ablations,\
+    \ dossiers, figures, and sealed scoring/results.json are already freshly updated\
+    \ with `agy` frontier outputs).\n\nStrictly update the documentation files to\
+    \ match the new `agy` frontier results 100% faithfully:\n1. Update `REPORT.md`\
+    \ with all exact final numbers from `results/ablation_results.json`, `results/metrics.json`,\
+    \ `results/epistemic_blinding_audit.json`, `results/dpg30_mechanistic_ranking.csv`,\
+    \ `results/prospective_dossiers.md`, and `scoring/results.json` \u2014 including\
+    \ an explicit head-to-head table comparing `no-LLM` vs. `Qwen/Qwen2.5-7B-Instruct`\
+    \ vs. `agy` (latest frontier model).\n2. Update `clinical_finding.md` (the biology-focused\
+    \ summary and two-stage validation roadmap) so every DPG rank, direction call,\
+    \ blinded rationale, epistemic blinding finding, novel target, and synergy pair\
+    \ matches the newly generated `agy` outputs, while preserving clear biological\
+    \ caveats and the two-stage validation roadmap.\n3. Update `README.md` and `STATE.md`\
+    \ concisely to note the `agy` frontier LLM upgrade.\nDo NOT modify `scoring/eval.py`\
+    \ or `scoring/targets.json` or any Python model code.\n"
   _runtime_compute_backend: dsi-slurm-native
 _runtime_compute_backend: dsi-slurm-native
