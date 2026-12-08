@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{1.12}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Candidate Subgroup}} & \multirow{2}{*}{$n$} & \multicolumn{5}{c}{\textbf{\frontierllm (\agy, 0/2,444 Fallbacks)}} & \textbf{\qwenshort} \\
+\cmidrule(lr){3-7} \cmidrule(lr){8-8}
+ & & Kendall $\tau$ ($p$) & Spearman $\rho$ & Shift $\Delta$ (Wilcoxon $p$) & Top-10 Jaccard & Dir.\ Flips & $\tau$ / Dir.\ Flips \\
+\midrule
+\textsc{All} & 150 & \textbf{0.806} ($8.3\times 10^{-47}$) & \textbf{0.936} & $+0.0008$ ($p=0.207$) & 0.500 & \textbf{10.0\%} & 0.669 / 22.0\% \\
+\textsc{DPG} (Novel Trans-DPGs) & 30 & 0.694 ($1.1\times 10^{-7}$) & 0.829 & $\mathbf{-0.0553}$ ($p=\mathbf{0.0013}$) & 0.818 & \textbf{0.0\%} & \textbf{0.798} / 30.0\% \\
+\textsc{Asthma\_Top} (Famous) & 60 & \textbf{0.846} ($5.6\times 10^{-21}$) & \textbf{0.956} & $\mathbf{+0.0208}$ ($p=\mathbf{0.0024}$) & 0.667 & \textbf{13.3\%} & 0.590 / 23.3\% \\
+\textsc{AD\_Top} & 60 & \textbf{0.788} ($1.7\times 10^{-18}$) & \textbf{0.911} & $+0.0088$ ($p=0.165$) & \textbf{1.000} & \textbf{11.7\%} & 0.451 / 16.7\% \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Controlled Cuccarese A/B epistemic blinding audit ($n=150$ genes evaluated with anonymized \texttt{Gene\_XXXX} identifiers vs.\ real HGNC symbols under identical multi-omic profiles). Shift $\Delta = \text{Unblinded} - \text{Blinded}$ priority reveals a statistically significant parametric fame-bias double dissociation in \frontierllm: revealing real gene symbols boosts famous \textsc{Asthma\_Top} candidates ($+0.0208, p=0.0024$) while penalizing novel trans-\dpgs ($-0.0553, p=0.0013$).}
+\label{tab:blinding_audit}
+\end{table}

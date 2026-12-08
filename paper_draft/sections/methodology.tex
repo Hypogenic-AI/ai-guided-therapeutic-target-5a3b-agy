@@ -1,111 +1,100 @@
 \section{Methodology}
 \label{sec:method}
 
+We formulate therapeutic discovery across Asthma (\texttt{MONDO\_0004979}) and Atopic Dermatitis (\texttt{MONDO\_0004980}) as three tightly coupled, strictly leak-free prediction tasks operating over a shared disease-aligned gene representation (\figref{fig:overview}).
+
 \subsection{Problem Formulation}
 \label{sec:problem}
-
-Let $\gG$ denote the human protein-coding gene universe ($|\gG| = 20{,}830$) and let $\gD = \{\text{\asthma}, \text{\adshort}\}$ denote our two allergic inflammatory diseases (\texttt{MONDO\_0004979} and \texttt{MONDO\_0004980}). For each gene $g \in \gG$ and disease $d \in \gD$, we construct an aligned non-clinical multi-omic feature vector $\vx_{g,d} \in \R^{219}$ whose slots share identical biological semantics across diseases (\eg disease-matched structural epithelium, Type~2 immune compartment, case-control differential expression, and non-clinical interactome diffusion). We address three coupled translational tasks:
-
+Let $\gG$ denote the human protein-coding gene universe ($|\gG| = 20{,}830$) and $d \in \{\text{Asthma}, \text{AD}\}$ denote the target indication. For each gene $g \in \gG$ and disease $d$, we construct a disease-aligned, strictly non-clinical feature vector $\vx_{g,d} \in \R^{219}$. Our framework solves three tasks:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{Single-target prioritization and zero-shot cross-disease transfer.} Given source-disease training labels $\{(g, y_{g,d_s})\}_{g \in \gG_{\mathrm{tr}}}$ ($y \in \{0,1\}$), learn a scoring function $f_{\mathrm{tgt}}(\vx_{g,d_t}) \in \R$ for both in-disease ranking ($d_t = d_s$) and strict zero-shot transfer ($d_t \neq d_s$) on non-overlapping targets that never entered clinical trials for $d_s$.
-    \item \textbf{Direction of therapeutic modulation.} Given targets with single-mechanism clinical action annotations $a_{g,d} \in \{0\text{ (Activate)}, 1\text{ (Inhibit)}\}$, predict $P(a_{g,d} = 1 \mid \vx_{g,d}) \in [0, 1]$ calibrated to maximize balanced accuracy across minority activation and majority inhibition classes.
-    \item \textbf{Synergistic target-pair discovery.} Given unordered candidate pairs $\{a, b\} \subset \gG$ ($a \neq b$), learn a strictly order-invariant scoring function $f_{\mathrm{pair}}(a, b; d) = f_{\mathrm{pair}}(b, a; d)$ that separates clinically co-targeted pairs from degree- and clinical-pool-matched negative pairs, including under target-disjoint splits where test targets are unseen during pair training.
+    \item \textbf{Single-target prioritization and zero-shot cross-disease transfer:} Given training clinical-target labels $\vy^{(s)}$ from source disease $s$, learn $f_{\text{tgt}}(\vx_{g,d}; s, d) \in \R$ ranking causal therapeutic targets for target disease $d$, supporting both in-disease ranking ($s=d$) and zero-shot cross-disease transfer ($s \neq d$) on non-overlapping targets.
+    \item \textbf{Therapeutic modulation-direction prediction:} Given clinical targets with binary action labels $y^{\text{dir}}_g \in \{0\text{ (Activate)},\, 1\text{ (Inhibit)}\}$, predict calibrated inhibition probabilities $P_{\text{dir}}(y^{\text{dir}}_g = 1 \mid \vx_{g,d})$.
+    \item \textbf{Synergistic target-pair discovery:} Given unordered target pairs $\{a, b\} \subset \gG$ ($a \neq b$), learn an exact order-invariant scoring function $f_{\text{pair}}(a, b; d) = f_{\text{pair}}(b, a; d)$ that recovers clinically synergistic dual-target combinations against degree- and clinical-pool-matched negatives.
 \end{enumerate}
 
 \subsection{Unbiased Leak-Free Multi-Modal Feature Store}
 \label{sec:features}
 
-A central threat in computational target discovery is silent data leakage from clinical history or uneven database coverage. We enforce a strict anti-leakage architecture across five public biological modalities (\tabref{tab:modalities}):
+A central threat in computational target prioritization is subtle data leakage—not only from overt clinical columns, but also from database missingness artifacts. During auditing of \opentargets v4 \cite{buniello2025opentargets}, we found that the initial target-metadata table (5,882 genes) covered 100\% of clinical targets versus only 64\% of asthma-associated genes, allowing tree models to exploit missingness as a proxy for non-clinical status. We remediated this artifact completely by fetching strictly non-clinical intrinsic metadata for all 3,121 missing union genes (9,003 total \opentargets union genes) and applying median imputation.
 
-\para{Bias Remediation and Hard Anti-Leakage Contract.}
-During data auditing, we discovered that the initial \opentargets target metadata table ($5{,}882$ genes) covered $100\%$ of clinical targets but only $64\%$ of asthma-associated genes---a severe selection-coverage artifact that allows classifiers to treat metadata presence as a proxy for clinical status. We remediated this artifact completely by fetching strictly non-clinical metadata for all $3{,}121$ missing union genes ($9{,}003$ total \opentargets union genes) and applying median imputation. Every clinical-precedence, ChEMBL, ligand/probe, clinical-phase, and safety column (\texttt{overall\_score}, \texttt{dt\_clinical}, \texttt{ds\_clinical\_precedence}, \texttt{prio\_maxClinicalStage}, \texttt{tract\_*\_approved/advanced/phase\_1}, \texttt{prio\_hasLigand/Binder/Probe}, \texttt{prio\_hasSafetyEvent}, \texttt{n\_safety\_liabilities}) is permanently excluded at feature-store load time via an automated column guard, and clinical candidate or combination-trial files are never accessed by our inference module.
-
-\para{Multi-Modal Biological Integration.}
-We integrate five strictly non-clinical modalities into identical $20{,}830 \times 219$ matrices for Asthma and \adshort: (i)~\textbf{Human genetics and intrinsic tractability} from \opentargets v4 \cite{buniello2025opentargets} (GWAS L2G credible sets \cite{mountjoy2021l2g}, rare-variant burden, IMPC, EVA, expression atlas, gnomAD pLI/LOEUF, and intrinsic structural pocket, antibody, membrane, and secretion scores); (ii)~\textbf{Disease-tissue transcriptomics} across four real \geo case-control cohorts---Asthma bronchial epithelial brushings (\texttt{GSE158752}, $N=67$; \texttt{GSE67472}, $N=105$, 18,190 mapped symbols) and \adshort skin cohorts (\texttt{GSE121212}, $N=147$; \texttt{GSE157194}, $N=166$ paired lesional/non-lesional)---providing Welch $t$-statistics, $\log_2\text{FC}$, severity slopes, and patient-level $z$-score correlations; (iii)~\textbf{Cell-type atlases} from \hpa v24 \cite{uhlen2015hpa} (155 single-cell types, 30 Monaco immune subsets, 51 consensus tissues) mapped into disease-aligned slots (airway AT2/ciliated/basal epithelium for Asthma; basal/suprabasal keratinocytes for \adshort; Type~2 immune, innate myeloid, adaptive lymphoid, and smooth-muscle/stromal compartments) plus Yanai $\tau$ specificity \cite{yanai2005tau}; (iv)~\textbf{Interactome and pathway topology} from \stringdb physical PPIs ($205{,}964$ edges $\ge 400$ \cite{szklarczyk2023string}) and \reactome human pathways ($2{,}842$ pathways \cite{milacic2024reactome}), computing Personalized PageRank / Random Walk with Restart (RWR) from strictly non-clinical genetic/expression/non-control-\dpg seeds, Guney proximity $z$-scores \cite{guney2016network}, 48-dimensional PPI SVD, 32-dimensional \reactome TF-IDF SVD, leave-one-out pathway enrichment (preventing self-enrichment), and 25 curated signaling-polarity flags ($\text{G}\alpha_s$, $\text{G}\alpha_q$, $\text{G}\alpha_i$, IL-4/13, nuclear receptor, keratinization, lipid); and (v)~\textbf{Staged trans-\dpgs} from \citet{salamone2026dandelion} (30 asthma \dpgs across HCT116, Primary CD4+, \dgn, and \eqtlgen plus \ukb WES M3.1 OR/$p$). To prevent any circularity, \gene{SLC27A3}, \gene{SCD}, and \gene{CHRM3} are held out as uncontaminated positive controls, and raw \dpg columns are dropped from supervised clinical-target training.
-
-\begin{table}[t]
-\centering
-\caption{Overview of the unbiased, strictly leak-free $20{,}830 \times 219$ multi-modal feature store aligned across Asthma and Atopic Dermatitis.}
-\label{tab:modalities}
-\renewcommand{\arraystretch}{1.15}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llll@{}}
-\toprule
-\textbf{Modality} & \textbf{Public Source / Cohort} & \textbf{Extracted Non-Clinical Signals} & \textbf{Anti-Leakage Safeguard} \\
-\midrule
-Staged Trans-\dpgs & \citet{salamone2026dandelion} (4 trans cohorts) & 30 asthma \dpgs + \ukb WES M3.1 OR/$p$ & \gene{SLC27A3}, \gene{SCD}, \gene{CHRM3} held out; dropped in CV \\
-Genetics \& Intrinsic & \opentargets v4 (9,003 union genes) & GWAS L2G, burden, IMPC, EVA, pLI, intrinsic tract. & Zero clinical, ChEMBL, phase, ligand, or safety cols \\
-Transcriptomics & \geo (\texttt{GSE158752/67472/121212/157194}) & $\log_2\text{FC}$, Welch $t$, severity slope, patient $z$-corr. & Observational patient expression only \\
-Cell-Type Atlases & \hpa v24 (155 sc, 30 immune, 51 tissues) & Aligned epithelial/immune/stromal slots, Yanai $\tau$ & Identical 219-col schema across Asthma \& \adshort \\
-Network \& Pathways & \stringdb (205k edges), \reactome (2,842) & Non-clinical RWR, Guney $z$, SVD, LOO enrichment & Non-clinical seeds; leave-one-out self-exclusion \\
-Blinded GPU LLM & \qwen (H200 NVL, greedy) & 2,444 \texttt{Gene\_XXXX} profiles + 150 A/B audit & Symbols/drugs stripped; excluded from transfer \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{Epistemically Blinded GPU LLM Mechanistic Reasoning}
-\label{sec:blinding}
-
-Following \citet{cuccarese2026epistemic}, we construct strictly anonymized structured biological cards for 2,444 candidate profiles ($1{,}222$ Asthma and $1{,}222$ \adshort, selected purely by unsupervised non-clinical evidence plus all 30 asthma \dpgs). Every HGNC symbol, alias, drug name, and clinical trial string is stripped and replaced with a neutral token (\texttt{Gene\_0001}--\texttt{Gene\_1222}). We run \qwen \cite{qwen2024qwen25} in \texttt{bfloat16} with greedy decoding on an NVIDIA H200 NVL GPU to predict mechanistic priority, inhibition probability (\texttt{llm\_p\_inhibit}), and functional axis (\eg \texttt{lipid\_metabolic}, \texttt{smooth\_muscle\_neuro}). To audit prior contamination directly, we run a controlled 150-gene A/B experiment (30 \dpgs, 60 top Asthma, 60 top \adshort) presenting identical multi-omic cards with blinded IDs versus real HGNC symbols, quantifying Kendall $\tau$, Spearman $\rho$, top-10 Jaccard overlap, priority shifts, and direction-of-modulation flip rates. Crucially, blinded LLM features are strictly excluded during zero-shot cross-disease transfer so candidate-pool selection cannot leak across diseases.
-
-\subsection{Task-Specific Predictive Models}
-\label{sec:models}
-
-\para{In-Disease Single-Target Prioritization.}
-When $d_t = d_s$, we train a five-model logit-space calibrated \texttt{scikit-learn} ensemble combining L2-regularized \texttt{LogisticRegression}, shallow \texttt{HistGradientBoostingClassifier} (depth~3), deeper \texttt{HistGradientBoostingClassifier} (depth~5), \texttt{ExtraTreesClassifier}, and a regularized \texttt{MLPClassifier} using 100\% of training positives. Using a pure-\texttt{scikit-learn} stack ensures exact determinism across calls and avoids Linux OpenMP deadlocks observed when mixing heterogeneous gradient-boosting runtimes.
-
-\para{De-Fingerprinted Prevalence-Adaptive Zero-Shot Cross-Disease Transfer.}
-When $d_t \neq d_s$, standard multi-omic classifiers suffer severe negative transfer from two sources: (i)~\emph{study-depth sparsity shift} (Asthma has $7{,}530$ associated genes versus $4{,}497$ in \adshort) and (ii)~\emph{gene-identity fingerprinting}, where tree models memorize source-only clinical targets via static continuous covariates (gnomAD pLI/mis-$z$, HPA/OT $\tau$, PPI degree, target-class flags, or sign-flipping tissue columns). We eliminate both failure modes in a dedicated offline transfer pathway:
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{De-fingerprinting and collider removal:} We drop all static continuous gene fingerprints, cross-disease columns, blinded LLM features, and empirically sign-flipping selection-collider columns (\texttt{hpa\_target\_tissue}, \texttt{guney\_prox\_z}, \texttt{ds\_expression\_atlas}, \texttt{prio\_isSecreted}), retaining only disease-specific genetic/network/expression signals, coarse druggability/localization indicators, and explicit $\text{Evidence} \times \text{Tractability}$ interaction terms.
-    \item \emph{Study-depth-invariant alignment:} Across all $N = 20{,}830$ genes, we compute two offline domain-aligned views: \texttt{xfer\_spz}, which pins exact zeros to $0$ and maps sparse non-zero entries $x > 0$ to conditional non-zero quantiles $0.5 + 2.0 \cdot \mathrm{rank}_{\mathrm{nz}}(x)/(n_{\mathrm{nz}}+1)$ while genome-wide $z$-scoring dense columns; and \texttt{xfer\_spz\_d\_tail}, which maps dense continuous signals (\texttt{rwr\_*}, \texttt{pw\_loo\_*}, \texttt{geo\_*}) to upper-tail scores $-\log_{10}(1 - \mathrm{rank}(x)/(N+1))$.
-    \item \emph{Prevalence-adaptive Product-of-Experts (PoE):} To generalize across associated-target, union, and full-genome training universes, we set a prevalence-adaptive leaf floor $m_{\mathrm{leaf}} = \mathrm{clip}(\mathrm{round}(n_{\mathrm{tr}} / (1.5\,n_+)), 10, 45)$ and train diverse \texttt{RandomForest} and \texttt{ExtraTrees} experts with tempered positive weights $w_+ = (n_-/n_+)^\alpha$ ($\alpha \in \{0.50, 0.75, 1.00\}$), yielding effective training prevalence $\pi_{\mathrm{eff}} = \frac{n_+ w_+}{n_+ w_+ + n_-}$. We aggregate experts in log-likelihood-ratio space,
-    \begin{equation}
-        s_{\mathrm{xfer}}(g) = \exp\!\left(\sum_{k=1}^{K} \lambda_k \log \frac{\mathrm{clip}(p_k(g), 10^{-4}, 1)}{\max(\pi_{\mathrm{eff},k}, 10^{-4})}\right),
-        \label{eq:poe}
-    \end{equation}
-    allocating $92\%$ weight across five strictly literature-free experts (over \texttt{xfer\_spz\_d\_tail} and \texttt{xfer\_spz}) and a strictly bounded $8\%$ weight across two literature-lite experts.
-\end{enumerate}
-
-\para{Polarity-Grounded Modulation Direction Classifier.}
-We curate 116 biological polarity features combining genetic Direction-of-Effect (Open Targets burden/IMPC/EVA and \ukb WES OR), disease-tissue differential expression polarity ($\log_2\text{FC}$), signaling-pathway polarity ($\text{G}\alpha_s$ vs.\ $\text{G}\alpha_q$/$\text{G}\alpha_i$, nuclear receptor, ion channel, cytokine/kinase, keratinization), and blinded LLM \texttt{llm\_p\_inhibit}. We blend a biologically grounded unsupervised direction prior with a 5-fold out-of-fold threshold-calibrated ensemble (\texttt{LogisticRegression}, \texttt{HistGradientBoosting}, and \texttt{ExtraTrees}), smoothly shifting probabilities so the decision boundary $P(\text{inhibit}) \ge 0.50$ maximizes balanced accuracy.
-
-\para{Hub-Debiased Dual-Compartment Relational Synergy Model (\ensvsix).}
-Existing pair classifiers overfit easy random negatives by memorizing single-target popularity or hub frequency in clinical combination trials. To achieve strong generalization under hard clinical-pool and target-disjoint negative regimes while guaranteeing exact symmetry $f_{\mathrm{pair}}(a,b;d) = f_{\mathrm{pair}}(b,a;d)$, we canonicalize every pair by $(\min(i_a, i_b), \max(i_a, i_b))$ and engineer $88$ strictly order-invariant features from a compact $9.26$\,MB graph cache:
-\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=1pt]
-    \item \emph{Compact single-target summaries (11):} Symmetric \texttt{min}, \texttt{mean}, and $|\Delta|$ of overall, genetic, and tractability strength plus \texttt{min} expression and literature evidence (pruned from 36 redundant marginals to suppress popularity overfitting).
-    \item \emph{Core relational and Cheng network topology (55):} Cheng module separation $s_{AB}$ and complementary exposure \cite{cheng2019network}, weighted PPI Resource Allocation $\sum_{u \in N(a)\cap N(b)} w_{au}w_{bu}/\deg(u)$, direct and 2-hop coupling, Adamic--Adar, PPI SVD cosine/L2 geometry, Szymkiewicz--Simpson asymmetric \reactome overlap across all/broad/specific pathways, \hpa dual-compartment complementarity, patient-level \geo co-expression, canonical allergic cross-class interactions (\eg cytokine$\times$kinase, $\text{G}\alpha_s\times\text{G}\alpha_q$, GPCR$\times$nuclear receptor), and blinded-LLM axis complementarity.
-    \item \emph{Degree-corrected PPI, Information-Content (IC) \reactome, and compatibility upgrades (22):} Six degree-corrected PPI/disease-RWR bridge features (symmetric normalized adjacency $A_{\mathrm{norm}}[a,b]$, configuration-model shared-neighbor PMI and $z$-score under $E = \deg(a)\deg(b)/(2M)$, 2-hop configuration-model PMI, and disease-RWR bridge specificity $\mathrm{rwr}_d(u)/\deg(u)$); seven IC-weighted \reactome specificity metrics ($\mathrm{ic}_p = -\log(|p|/N)$ cosine, IC-Jaccard, Resnik max IC, Lin IC, mean shared IC, IC-penalized overlap, and convergence-divergence); and nine direction/expression/modality compatibility features (opposite-direction $\times$ dual-compartment interactions, symmetric $|\log_2\text{FC}|$, and small-molecule $\times$ antibody complementarity).
+We harmonize six strictly non-clinical public and staged modalities into an identical 219-column schema for Asthma and AD (full schema in Appendix~\ref{app:features}):
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Human genetics and intrinsic druggability:} \opentargets GWAS L2G credible sets \cite{mountjoy2021l2g}, gene burden, IMPC mouse phenotypes, EVA rare disease evidence, expression atlas, \europmc counts (ablated in literature-free runs), gnomAD pLI/LOEUF constraint, and intrinsic pocket/antibody/membrane/secreted biophysical scores.
+    \item \textbf{Staged trans-regulatory \dpgs:} The 30 asthma \dpgs from \citet{salamone2026dandelion} spanning four trans cohorts (HCT116: 15, Primary CD4$^+$: 4, DGN: 16, eQTLGen: 13) and \ukb WES M3.1 odds ratios and $p$-values \cite{backman2021exome}. To guarantee uncontaminated validation, \gene{SLC27A3}, \gene{SCD}, and \gene{CHRM3} are held out as positive controls and raw \dpg columns are excluded from supervised clinical-target training.
+    \item \textbf{Patient disease-tissue transcriptomics:} Four real NCBI \geo case--control cohorts---\texttt{GSE158752} (Asthma IMSA bronchial epithelial cells, $N=67$), \texttt{GSE67472} (Asthma UCSF airway epithelium, $N=105$, 18,190 mapped genes), \texttt{GSE121212} (AD skin, $N=147$), and \texttt{GSE157194} (AD paired lesional/non-lesional skin, $N=166$)---providing Welch $t$-statistics, $\log_2\text{FC}$, severity/lesional gradients, and patient-level $z$-score co-expression.
+    \item \textbf{Disease-aligned cell-type atlases:} Human Protein Atlas (\hpa v24 \cite{uhlen2015hpa}; 155 single-cell types, 30 Monaco immune subsets, 51 consensus tissues) mapped into five aligned compartment slots (structural epithelium—airway AT2/ciliated/basal for Asthma versus basal/suprabasal keratinocytes for AD; Type~2 immune; innate myeloid; adaptive lymphoid; smooth-muscle/stromal) plus Yanai $\tau$ specificity \cite{yanai2005tau}.
+    \item \textbf{Interactome diffusion and leave-one-out pathways:} \stringdb v12.0 physical PPI \cite{szklarczyk2023string} (205,964 edges $\ge 400$) yielding personalized random walk with restart (RWR) from strictly non-clinical seeds, Guney proximity $z$-scores \cite{guney2016network}, and 48-dimensional SVD embeddings; plus \reactome \cite{milacic2024reactome} (2,842 human pathways) providing 32-dimensional TF-IDF SVD, leave-one-out pathway genetic/expression enrichment, and 25 curated signaling-polarity flags ($\text{G}\alpha_s$, $\text{G}\alpha_q$, $\text{G}\alpha_i$, IL-4/13, nuclear receptor, keratinization, lipid).
 \end{itemize}
 
+\para{Strict anti-leakage contract.}
+Every clinical-precedence, ChEMBL ligand/binder/probe, clinical-stage, and safety-liability column (\eg \texttt{overall\_score}, \texttt{dt\_clinical}, \texttt{ds\_clinical\_precedence}, \texttt{prio\_maxClinicalStage}, \texttt{tract\_*\_approved/phase\_1}, \texttt{prio\_hasLigand/Binder/Probe}, \texttt{n\_safety\_liabilities}) is permanently banned from both feature tables and inference code. Automated AST and runtime socket-blocked verification (\texttt{results/protocol\_verification.json}) confirms zero forbidden reads, exact determinism, and exact pair-order invariance ($|\Delta| = 0$).
+
+\subsection{Epistemically Blinded Frontier LLM Reasoning}
+\label{sec:blinding}
+To harness biomedical mechanistic reasoning without parametric memorization leakage, we adopt the epistemic blinding protocol of \citet{cuccarese2026epistemic}. For an unsupervised candidate pool of 1,222 Asthma genes and 1,222 AD genes (2,444 total profiles, including all 30 \dpgs, selected purely by non-clinical genetics, \geo differential expression, and intrinsic target class), we construct structured textual evidence cards containing only non-clinical statistics (genetics, WES OR, \geo $\log_2\text{FC}/t$, \hpa compartment enrichment, \stringdb RWR, \reactome pathways, and biophysical tractability) while stripping all HGNC symbols, aliases, Ensembl IDs, drug names, and clinical trial text, replacing each identifier with an arbitrary token \texttt{Gene\_0001}--\texttt{Gene\_1222}.
+
+We query a frontier reasoning model (\frontierllm via the \agy backend; batch size 25, 6 workers; 1,868\,s total on DSI Slurm) and compare it directly against an open-weights 7B baseline (\qwen \cite{qwen2024qwen25}) and a \nollm ablation. Every anonymized profile returns a structured JSON tuple $(P^{\text{llm}}_{\text{pri}}, P^{\text{llm}}_{\text{inh}}, c_{\text{axis}}, \text{rationale})$ with \textbf{0/2,444 fallbacks}. To measure parametric fame bias directly, we execute a controlled Cuccarese A/B audit on $n=150$ genes (30 \dpgs, 60 \textsc{Asthma\_Top}, 60 \textsc{AD\_Top}), scoring identical profiles under blinded tokens versus real HGNC symbols (0/150 fallbacks) and computing Kendall's $\tau$, Spearman's $\rho$, Top-10 Jaccard overlap, direction flip rate, and Wilcoxon signed-rank shift $\Delta = P^{\text{unblinded}}_{\text{pri}} - P^{\text{blinded}}_{\text{pri}}$.
+
+\subsection{Specialized Multi-Task Modeling Architectures}
+\label{sec:models}
+
+\para{Single-target prioritization and zero-shot cross-disease transfer.}
+For in-disease ranking ($s=d$), we augment the leak-free store with six zero-centered and multi-modal gated LLM interaction terms (\texttt{llm\_x\_tract}, \texttt{llm\_priority\_centered}, \texttt{llm\_p\_inhibit\_logit}, \texttt{llm\_x\_gen}, \texttt{llm\_x\_rwr}, \texttt{llm\_x\_geo}), active only where an anonymized prediction exists (\texttt{llm\_has\_pred} $>0$). We combine five diverse pure-\texttt{scikit-learn} learners in calibrated logit space: L2-regularized Logistic Regression, shallow \texttt{HistGradientBoosting} (depth 3), deeper \texttt{HistGradientBoosting} (depth 5), \texttt{ExtraTrees}, and a regularized MLP.
+
+Zero-shot cross-disease transfer ($s \neq d$) faces severe domain shift because Asthma has nearly twice the study depth and training positives of AD (247 vs.\ 126), while non-overlapping clinical targets occupy distinct structural families (airway smooth-muscle bronchodilators vs.\ keratinocyte-barrier/pruritus targets). We therefore enforce strict domain invariance during transfer (\texttt{is\_transfer=True}): we drop all \texttt{llm\_*} columns, cross-disease \texttt{other\_*} features, static gene-identity fingerprints, and empirically sign-flipping selection colliders, and precompute three offline genome-wide (20,830-gene) distributional views:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Conditional non-zero quantile alignment} (\texttt{xfer\_spz}): pins exact zeros to $0.0$ and maps each non-zero value to $0.5 + 2.0\,\frac{\text{rank}_{\text{nz}}}{n_{\text{nz}}+1}$ for sparse evidence columns, paired with genome-wide $z$-scores on dense columns—removing cross-disease sparsity-depth drift.
+    \item \emph{Hybrid conditional-nonzero + empirical upper-tail alignment} (\texttt{xfer\_spz\_d\_tail}): transforms dense continuous signals (\texttt{rwr\_*}, \texttt{pw\_loo\_*}, \texttt{geo\_*}) via $-\log_{10}(1 - \text{rank}/(N+1))$ to emphasize extreme biological enrichment.
+    \item \emph{Empirical upper-tail gate} (\texttt{xfer\_tail}): captures pure target--disease evidence.
+\end{enumerate}
+Six diverse experts are blended in bounded geometric-probability space: 66\% literature-free (\texttt{ExtraTrees} + shallow regularized \texttt{HistGradientBoosting}), 28\% literature-lite (\texttt{ExtraTrees} + \texttt{HistGradientBoosting}), and 6\% pure target--disease evidence gate.
+
+\para{Modulation-direction classification with gated Bayesian log-odds fusion.}
+Because anonymized LLM predictions cover a subset of the full genome, feeding sparse \texttt{llm\_*} columns directly into a supervised tabular scaler distorts calibration across uncached genes. We solve this cleanly in two stages. First, we train a 5-fold out-of-fold (OOF) threshold-calibrated ensemble (L2 Logistic Regression + \texttt{HistGradientBoosting} + \texttt{ExtraTrees}) strictly over non-LLM biological polarity features---genetic DoE (LoF risk vs.\ protective burden/IMPC/EVA), patient \geo $\log_2\text{FC}$ polarity, signaling-pathway polarity flags ($\text{G}\alpha_s$ vs.\ $\text{G}\alpha_q$/cytokine/nuclear receptor), fine-grained target classes, and an unsupervised biological polarity prior---yielding calibrated probability $P_{\text{cal}}(g)$. Second, strictly on genes with blinded LLM predictions (\texttt{llm\_has\_pred} $>0$), we apply gated Bayesian log-odds fusion:
+\begin{equation}
+\label{eq:gated_fusion}
+\mathrm{logit}\,P_{\text{fused}}(g) \;=\; \mathrm{logit}\,P_{\text{cal}}(g) \;+\; \beta_{\text{llm}}\,\mathrm{logit}\,P^{\text{llm}}_{\text{inh}}(g), \qquad \beta_{\text{llm}} = 0.75.
+\end{equation}
+This preserves exact calibration on uncached genes while enabling frontier mechanistic reasoning (\eg recognizing smooth-muscle $\text{G}\alpha_q$ bronchoconstriction on \gene{CHRM3} and protective lipogenesis on \gene{SCD}) to resolve subtle LoF-vs-pharmacology conflicts.
+
+\para{Dual-compartment synergistic target-pair discovery (\ensvsix).}
+Existing pair models easily overfit node degrees or single-target clinical prevalence, producing false positives when tested on hard 20:1 clinical-pool negatives or target-disjoint splits. Our upgraded \ensvsix architecture constructs an 88-dimensional strictly order-invariant pair representation $\bm{\phi}(a, b) = \bm{\phi}(b, a)$: 11 symmetric single-target strength summaries, 55 precomputed relational graph features (\texttt{pair\_graph\_cache.npz}, 9.26\,MB, including Cheng's \cite{cheng2019network} Complementary Exposure $z_{ad}, z_{bd}, s_{ab}$, dual-compartment \hpa complementarity, and \geo patient co-expression), and 22 vectorized on-the-fly features spanning (i) degree-corrected 1-hop/2-hop \stringdb PPI coupling, configuration-model shared-neighbor PMI/$z$-score, and disease-RWR 2-hop bridging (6 features); (ii) Information-Content (IC) weighted \reactome pathway specificity (7 features); and (iii) direction-of-modulation and druggability/expression compatibility (9 features).
+
+To prevent high-degree clinical hubs (\eg \gene{IL4R}, \gene{ADRB2}) from dominating small-sample training folds ($\sim$43 positive AD pairs per fold), we weight positive training pairs by inverse node frequency, $w(a,b) = \big(c_+(a)\,c_+(b)\big)^{-0.40}$, apply \texttt{StandardScaler} with $[-6, 6]$ clipping, and train a multi-scale smooth-RBF ensemble:
+\begin{equation}
+\label{eq:synergy_ens}
+s_{\text{ens}}(a,b) \;=\; 0.50\,s_{\text{SVC}(\gamma=0.50/d)} + 0.30\,s_{\text{SVC}(\gamma=0.35/d)} + 0.10\,s_{\text{LR}(C=0.05)} + 0.10\,s_{\text{ET}},
+\end{equation}
+using $C=2.0$ for both RBF SVCs and standardized logit scores. Finally, we apply prevalence-invariant inductive class-midpoint standardization and blend $0.94\,s_{\text{ens}} + 0.06\,z_{\text{unsup,v2}}$, where $z_{\text{unsup,v2}}$ is an unsupervised degree-corrected relational prior. \Algref{alg:pipeline} summarizes the end-to-end leak-free inference workflow.
+
 \begin{algorithm}[t]
-\caption{Hub-Debiased Multi-Scale Smooth-RBF Synergy Scoring (\ensvsix)}
-\label{alg:synergy}
+\caption{Leak-Free Multi-Modal Prioritization, Direction Fusion, and Synergy Scoring}
+\label{alg:pipeline}
 \begin{algorithmic}[1]
-\INPUT Disease $d$, training pair labels $\gP_{\mathrm{tr}} = \{((a_i,b_i), y_i)\}$, query pairs $\gP_{\mathrm{te}}$
-\OUTPUT Strictly order-invariant synergy scores $\{s(a,b)\}_{(a,b)\in\gP_{\mathrm{te}}}$
-\State Extract 88 canonical order-invariant features $\mX_{\mathrm{tr}}, \mX_{\mathrm{te}}$ and relational prior $\vu_{\mathrm{tr}}, \vu_{\mathrm{te}}$ (\texttt{unsup\_pair\_v2})
-\State Compute positive node incidence $c_+(g) \gets \sum_{i: y_i=1} \1[g \in \{a_i, b_i\}]$ strictly on $\gP_{\mathrm{tr}}$
-\State Set hub-debiased positive weights $w_i \gets (c_+(a_i)\,c_+(b_i))^{-0.40}$ for $y_i=1$ (normalized to mean $1.0$), $w_i \gets 1$ for $y_i=0$ \Comment{Down-weights clinical hub stars}
-\State Fit \texttt{StandardScaler} on $\mX_{\mathrm{tr}}$ and clip standardized features to $[-6, 6]$ to preserve graph zero-sparsity
-\State Fit four weighted base learners on $(\tilde{\mX}_{\mathrm{tr}}, \vy_{\mathrm{tr}}, \vw)$:
-\Statex \quad $M_1$: RBF-SVC ($C=2.0, \gamma = 0.50/p$, weight $0.50$); \quad $M_2$: RBF-SVC ($C=2.0, \gamma = 0.35/p$, weight $0.30$)
-\Statex \quad $M_3$: Bounded L2-LR ($C=0.05$, $3\tanh(z/3)$, weight $0.10$); \quad $M_4$: Shallow ExtraTrees (depth~4, weight $0.10$)
-\For{each learner $m \in \{1,2,3,4\}$ and relational prior $\vu$}
-    \State Compute training class means $\mu_{0,m}, \mu_{1,m}$ and negative std $\sigma_{0,m}$
-    \State Standardize via inductive class-midpoint scale $\hat{z}_m \gets \frac{s_m - \frac{1}{2}(\mu_{0,m}+\mu_{1,m})}{\max(\frac{1}{2}(\mu_{1,m}-\mu_{0,m}), \sigma_{0,m}, 10^{-6})}$
-\EndFor
-\State \Return $0.94 \sum_{m=1}^{4} \omega_m \hat{z}_m(\gP_{\mathrm{te}}) + 0.06\,\hat{z}_{u}(\gP_{\mathrm{te}})$
+\INPUT Disease-aligned non-clinical store $\mX^{(d)} \in \R^{20{,}830 \times 219}$, blinded LLM table $\gL$, source/target $(s, d)$
+\OUTPUT Target scores $\hat{\vs}_{\text{tgt}}$, inhibition probabilities $\hat{\vp}_{\text{dir}}$, pair scores $\hat{\vs}_{\text{pair}}$
+\State Assert zero banned clinical/ChEMBL columns; hold out controls $\{\gene{SLC27A3}, \gene{SCD}, \gene{CHRM3}\}$
+\If{$s = d$} \ \rightcomment{In-disease single-target prioritization}
+    \State Augment $\mX^{(d)}$ with 6 gated blinded-LLM interaction features from $\gL$
+    \State $\hat{\vs}_{\text{tgt}} \gets \text{LogitEnsemble}_5(\mX^{(d)}_{\text{aug}}, \vy^{(d)})$ \ \rightcomment{LR + HGB(d=3) + HGB(d=5) + ET + MLP}
+\Else \ \rightcomment{Zero-shot cross-disease transfer ($s \neq d$)}
+    \State Drop \texttt{llm\_*}, \texttt{other\_*}, and colliders; compute $(\texttt{xfer\_spz}, \texttt{xfer\_spz\_d\_tail}, \texttt{xfer\_tail})$
+    \State $\hat{\vs}_{\text{tgt}} \gets \text{GeomBlend}_6(\mX^{(s)}_{\text{xfer}}, \vy^{(s)}, \mX^{(d)}_{\text{xfer}})$
+\EndIf
+\State $\hat{\vp}_{\text{cal}} \gets \text{OOFCalibratedDirEnsemble}(\mX^{(d)}_{\text{polarity}}, \vy^{\text{dir}})$ \ \rightcomment{Non-LLM polarity features only}
+\State Fuse $\mathrm{logit}\,\hat{p}_{\text{dir}}(g) \gets \mathrm{logit}\,\hat{p}_{\text{cal}}(g) + 0.75\cdot \mathbb{I}[g \in \gL]\,\mathrm{logit}\,P^{\text{llm}}_{\text{inh}}(g)$ \ \rightcomment{\Eqref{eq:gated_fusion}}
+\State Build 88-dim symmetric pair matrix $\mPhi$ with hub weights $w(a,b)=(c_+(a)c_+(b))^{-0.40}$
+\State $\hat{\vs}_{\text{pair}} \gets 0.94\,\text{MidpointStd}(s_{\text{ens}}(\mPhi)) + 0.06\,z_{\text{unsup,v2}}$ \ \rightcomment{\textup{\ensvsix}, \Eqref{eq:synergy_ens}}
+\State \Return $\hat{\vs}_{\text{tgt}}, \hat{\vp}_{\text{dir}}, \hat{\vs}_{\text{pair}}$
 \end{algorithmic}
 \end{algorithm}
 
-\Algref{alg:synergy} summarizes \ensvsix. Inverse-node-frequency positive weighting prevents the model from over-rewarding frequent clinical hubs (\eg \gene{IL4R}, \gene{JAK1}) at the expense of novel target-disjoint pairs, while \texttt{StandardScaler} with $[-6,6]$ clipping preserves the zero-sparsity of PPI and pathway indicators (outperforming quantile and power transforms by $+0.024$ composite \auprc in ablations). Finally, prevalence-invariant inductive class-midpoint standardization eliminates cross-fold threshold drift when combining smooth RBF decision functions with the updated relational prior (\texttt{unsup\_pair\_v2}), which removes single-target popularity in favor of IC-\reactome specificity and degree-corrected PPI/RWR bridging.
+\subsection{Evaluation Protocols, Baselines, and Statistical Analysis}
+\label{sec:eval_setup}
 
-\subsection{\dandeliondev Stage~2 Python Port and Evaluation Protocol}
-\label{sec:eval_protocol}
-
-Because R is unavailable on the compute cluster, we faithfully ported the Stage~2 statistical mediation pipeline of \dandeliondev \cite{tan2025dandeliondev2} to Python, implementing 5\,Mb cis-exclusion, exact analytic \texttt{mdact\_f00}, vectorized \texttt{mdact\_marginal}, monotone upper-envelope repair, HDMT null mixture estimation \cite{dai2020hdmt}, \dact \cite{liu2022dact}, per-exposure Benjamini--Hochberg FDR, and \texttt{find\_gene\_chain()}, verified on \texttt{toy\_gene\_example.rda} ($5{,}000 \times 50$ trans $p$-values, $18{,}105$ burden genes).
-
-\para{Internal Validation Scope and Strict Protocol Audits.}
-Official held-out evaluation is performed independently by an external scoring harness that was never inspected or modified. All quantitative metrics reported in \secref{sec:results} are \emph{internal leak-free validation diagnostics} computed strictly on public datasets: (i)~5-fold stratified and chromosome-grouped CV for single targets (Asthma: $247 / 7{,}530$; \adshort: $126 / 4{,}497$); (ii)~strict zero-shot cross-disease transfer excluding all 76 shared Asthma$\cap$\adshort clinical targets across a $3 \times 3$ grid of training and test universes (associated targets, union universe, and full $20{,}754$-gene genome); (iii)~5-fold CV for modulation direction (Asthma $n=242$; \adshort $n=118$); and (iv)~5-fold stratified and 5-seed target-disjoint (TD5) CV for synergistic pairs (Asthma $99$ positives; \adshort $54$ positives) across standard 5:1 matched negatives and hard clinical-pool 10:1 and 20:1 stress tests. Statistical significance against \refbase (a 16-feature multi-omic logistic regression baseline) is assessed via $B=1{,}000$ paired stratified bootstrap resamples with Benjamini--Hochberg FDR correction. Automated verification confirms zero forbidden columns, zero banned-path access, offline socket-blocked safety, exact determinism, exact pair-order invariance ($|\Delta| = 0.0$), and exact batch-independence ($|\Delta| = 0.0$).
+We evaluate our framework under two complementary regimes:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Independent sealed held-out evaluation (\texttt{scoring/results.json}):} Conducted independently by the sealed scoring harness with four pre-specified target thresholds (Single-Target \auprc $\ge 0.22$, Cross-Disease Transfer \auprc $\ge 0.12$, Direction Balanced Accuracy $\ge 0.78$, Synergy Pair \auprc $\ge 0.45$) and automated leakage auditing.
+    \item \textbf{Leak-free internal validation diagnostics (\texttt{src/local\_eval.py}):} Computed strictly on public datasets using 5-fold stratified CV for single-target (Asthma: 247/7,530; AD: 126/4,497), modulation direction (Asthma: 242; AD: 118), and 5:1 degree/prevalence-matched synergy pairs (Asthma: 99/495; AD: 54/270), alongside chromosome-grouped CV, post-2018 temporal holdouts, strict non-overlapping zero-shot transfer excluding all 76 shared Asthma$\cap$AD clinical targets across all 9 train$\times$test universe regimes (\texttt{target\_univ}, \texttt{union\_univ}, \texttt{full\_genome}), and 5-seed hard target-disjoint (TD) synergy stress tests up to 20:1 clinical-pool negatives (\texttt{hard\_clin20x}).
+\end{enumerate}
+We compare against single-modality baselines (\textsc{GWAS-Only}, \textsc{Expression-Only}, \textsc{Network-Only}), the reference 16-feature logistic baseline (\baselineref), unsupervised direction/pair rules (\textsc{Majority-Inhibit}, \textsc{GEO-Sign}, Cheng $s_{AB}$, additive single-target, \reactome overlap), prior synergy architecture \ensvfive, and all three LLM configurations (\nollm, \qwenshort, \frontierllm). Statistical significance is assessed via 1,000-resample paired stratified bootstraps with two-sided $p$-values and Benjamini--Hochberg FDR correction ($q$) across all eight core comparisons \cite{benjamini1995fdr}. Finally, we implement a standalone Python port of \dandeliondev Stage~2 mediation (\texttt{src/dandelion\_port.py}, porting 5\,Mb cis-exclusion, DACT, analytic M-DACT CDF with monotone upper-envelope repair, and \texttt{find\_gene\_chain}) and verify exact statistical-contract parity on \texttt{toy\_gene\_example.rda} \cite{tan2025dandeliondev2}.

@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccp{5.8cm}@{}}
+\toprule
+\textbf{Sealed Evaluation Property} & \textbf{Baseline} & \textbf{Target} & \textbf{\ours} & \textbf{Margin} & \textbf{Diagnostic Breakdown (Asthma / AD)} \\
+\midrule
+Single-Target \auprc & 0.1557 & $\ge 0.22$ & \textbf{0.5517} \increase & $+0.3317$ & Asthma 0.6583 (\auroc 0.9594, R@50 0.1903) / AD 0.4451 (\auroc 0.9554, R@50 0.2698); ctrl mean pct 0.6876 \\
+Cross-Disease Transfer \auprc & 0.0858 & $\ge 0.12$ & \textbf{0.1252} \increase & $+0.0052$ & Asthma$\to$AD 0.1353 (\auroc 0.8907) / AD$\to$Asthma 0.1152 (\auroc 0.7390) \\
+Modulation Direction \balacc & 0.6997 & $\ge 0.78$ & \textbf{0.8641} \increase & $+0.0841$ & Asthma 0.8571 (\auroc 0.9297) / AD 0.8710 (\auroc 0.9415); \textbf{3/3} held-out ctrl hits (vs.\ baseline 1/3) \\
+Synergy Pair \auprc & 0.3298 & $\ge 0.45$ & \textbf{0.5423} \increase & $+0.0923$ & Asthma 0.5529 (\auroc 0.8713) / AD 0.5317 (\auroc 0.8568) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Independent sealed held-out evaluation (\texttt{scoring/results.json}; runtime 83.3\,s, zero leakage violations). \ours satisfies all four target thresholds simultaneously, improving single-target \auprc by $3.54\times$, zero-shot transfer \auprc by $+46.0\%$, direction balanced accuracy by $+16.4$\,pp (with 3/3 held-out \dpg positive controls correct), and synergy-pair \auprc by $+64.4\%$ over the reference baseline.}
+\label{tab:sealed_eval}
+\end{table}
